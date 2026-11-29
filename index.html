@@ -10,7 +10,6 @@
 <style>
   :root{
     --bg-deep:#050810;
-    --bg-base:#0a0f1e;
     --bg-card:rgba(15,23,42,.55);
     --bg-input:#0a1220;
     --border-soft:rgba(148,163,184,.12);
@@ -141,67 +140,56 @@
 
   .left{display:flex;flex-direction:column;gap:16px;min-width:0}
 
-  .stage{
-    position:relative;
-    width:100%;
+  /* ---------- Status bar ---------- */
+  .status-bar{
+    display:flex;
+    gap:6px;
+    padding:14px 18px;
+    background:var(--bg-card);
+    backdrop-filter:blur(20px);
+    -webkit-backdrop-filter:blur(20px);
+    border:1px solid var(--border-soft);
+    border-radius:var(--radius-md);
+    flex-wrap:wrap;
+    align-items:center;
+    justify-content:center;
     max-width:700px;
     margin:0 auto;
-    aspect-ratio:1/1;
+    width:100%;
   }
-  #ring{width:100%;height:100%;display:block;overflow:visible}
-
-  .stream-circle{transition:fill .5s var(--ease),stroke .5s var(--ease),filter .5s var(--ease);stroke-width:2}
-  .stream-num{
-    font-family:'Space Grotesk',sans-serif;
-    font-size:26px;
-    font-weight:700;
-    pointer-events:none;
-    transition:fill .5s var(--ease);
-    user-select:none;
-    letter-spacing:-.02em;
+  .status-item{
+    display:flex;
+    flex-direction:column;
+    gap:3px;
+    padding:0 16px;
+    border-right:1px solid var(--border-soft);
+    min-width:0;
   }
-
-  .center{
-    position:absolute;
-    inset:0;
-    display:grid;
-    place-content:center;
-    text-align:center;
-    padding:0 30px;
-    pointer-events:none;
-    z-index:1;
+  .status-item:last-child{border-right:none}
+  .status-item.badge-item{
+    flex-direction:row;
+    align-items:center;
+    padding:0 16px;
   }
-  .center .lbl{
-    font-size:10px;
-    letter-spacing:.28em;
+  .status-lbl{
+    font-size:9.5px;
     text-transform:uppercase;
+    letter-spacing:.14em;
     color:var(--text-muted);
-    font-weight:600;
-    margin-bottom:4px;
-  }
-  .center .num{
-    font-family:'Space Grotesk',sans-serif;
-    font-size:clamp(52px,9vw,74px);
     font-weight:700;
-    line-height:1;
-    letter-spacing:-.05em;
-    background:linear-gradient(135deg,#ffffff 0%,#cbd5e1 100%);
-    -webkit-background-clip:text;
-    background-clip:text;
-    -webkit-text-fill-color:transparent;
   }
-  .center .cycle-of{
-    font-size:11px;
-    color:var(--text-muted);
-    margin-top:1px;
-    letter-spacing:.12em;
-    text-transform:uppercase;
-    font-weight:600;
+  .status-val{
+    font-family:'Space Grotesk',sans-serif;
+    font-size:16px;
+    font-weight:700;
+    color:var(--text-primary);
+    letter-spacing:-.01em;
+    white-space:nowrap;
   }
-  .center .date{margin-top:14px;font-size:14px;color:var(--text-secondary);font-weight:500}
-  .badges{margin-top:12px;display:flex;gap:6px;justify-content:center;flex-wrap:wrap}
+
+  /* ---------- Badges ---------- */
   .badge{
-    padding:4px 11px;
+    padding:5px 12px;
     border-radius:20px;
     font-size:10.5px;
     font-weight:700;
@@ -210,13 +198,101 @@
     backdrop-filter:blur(10px);
     border:1px solid transparent;
     transition:all .3s var(--ease);
+    white-space:nowrap;
   }
   .badge.work{background:rgba(52,211,153,.15);color:#6ee7b7;border-color:rgba(52,211,153,.3)}
   .badge.rest{background:rgba(251,191,36,.15);color:#fcd34d;border-color:rgba(251,191,36,.3)}
-  .badge.counter{background:rgba(34,211,238,.12);color:#67e8f9;border-color:rgba(34,211,238,.25)}
   .badge.offset{background:rgba(167,139,250,.15);color:#c4b5fd;border-color:rgba(167,139,250,.3)}
   .badge.hidden{display:none}
 
+  /* ---------- Pipeline ---------- */
+  .pipeline{
+    display:flex;
+    gap:44px;
+    justify-content:center;
+    align-items:flex-start;
+    padding:16px 20px;
+    max-width:700px;
+    margin:0 auto;
+    width:100%;
+  }
+  .pipeline-col{
+    display:flex;
+    flex-direction:column;
+    gap:8px;
+    position:relative;
+  }
+  .pipeline-right{
+    padding-top:32px;
+  }
+
+  .stream-card{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:14px;
+    padding:11px 16px;
+    min-width:180px;
+    min-height:54px;
+    border-radius:11px;
+    background:rgba(10,18,32,0.5);
+    border:1px solid rgba(148,163,184,0.14);
+    position:relative;
+    transition:all .35s var(--ease);
+    overflow:hidden;
+  }
+  .stream-card::before{
+    content:'';
+    position:absolute;
+    left:0;
+    top:10px;
+    bottom:10px;
+    width:3px;
+    border-radius:0 2px 2px 0;
+    background:rgba(148,163,184,0.2);
+    transition:all .35s var(--ease);
+  }
+  .stream-card.occupied::before{
+    background:var(--stream-color);
+    box-shadow:0 0 10px var(--stream-color);
+  }
+  .stream-card.occupied{
+    background:linear-gradient(135deg, rgba(var(--stream-rgb),.14), rgba(var(--stream-rgb),.04));
+    border-color:rgba(var(--stream-rgb),.35);
+    box-shadow:0 0 16px rgba(var(--stream-rgb),.1);
+  }
+
+  .sc-num{
+    font-family:'Space Grotesk',sans-serif;
+    font-size:22px;
+    font-weight:700;
+    color:#475569;
+    letter-spacing:-.02em;
+    line-height:1;
+    flex-shrink:0;
+  }
+  .stream-card.occupied .sc-num{
+    color:var(--stream-color);
+    text-shadow:0 0 12px rgba(var(--stream-rgb),.4);
+  }
+  .sc-name{
+    font-size:12.5px;
+    font-weight:600;
+    color:#475569;
+    text-align:right;
+    flex:1;
+    white-space:nowrap;
+    overflow:hidden;
+    text-overflow:ellipsis;
+  }
+  .stream-card.occupied .sc-name{
+    color:#e2e8f0;
+  }
+
+  /* pair (13-14) wider label */
+  .stream-card.pair .sc-num{font-size:18px;letter-spacing:-.03em}
+
+  /* ---------- Week strip ---------- */
   .week-strip{
     display:grid;
     grid-template-columns:repeat(9,1fr);
@@ -250,6 +326,7 @@
     .day-cell .dn{font-size:15px}
   }
 
+  /* ---------- Side panel ---------- */
   .panel{
     background:var(--bg-card);
     backdrop-filter:blur(24px);
@@ -356,6 +433,7 @@
   }
   .warn-banner.hidden{display:none}
 
+  /* ---------- Settings ---------- */
   .settings-grid{
     display:grid;
     grid-template-columns:repeat(auto-fit,minmax(340px,1fr));
@@ -599,6 +677,22 @@
     .toast-container{top:16px;right:12px;left:12px}
     .toast{max-width:none}
   }
+
+  /* ---------- Mobile: pipeline ---------- */
+  @media(max-width:640px){
+    .pipeline{gap:22px;padding:10px 8px}
+    .pipeline-right{padding-top:22px}
+    .stream-card{min-width:135px;padding:8px 12px;min-height:46px;gap:8px}
+    .sc-num{font-size:18px}
+    .stream-card.pair .sc-num{font-size:15px}
+    .sc-name{font-size:11px}
+  }
+  @media(max-width:400px){
+    .pipeline{gap:14px}
+    .stream-card{min-width:115px;padding:6px 10px}
+    .sc-num{font-size:16px}
+    .sc-name{font-size:10.5px}
+  }
 </style>
 </head>
 <body>
@@ -620,20 +714,33 @@
     </div>
     <div class="view-grid">
       <div class="left">
-        <div class="stage">
-          <svg id="ring" viewBox="0 0 800 800" aria-label="Схема ручьёв"></svg>
-          <div class="center">
-            <div class="lbl">Позиция в цикле</div>
-            <div class="num" id="centerNum">1</div>
-            <div class="cycle-of" id="centerOf">из 11</div>
-            <div class="date" id="centerDate">—</div>
-            <div class="badges">
-              <span class="badge" id="centerDayType">—</span>
-              <span class="badge counter" id="centerShift">—</span>
-              <span class="badge offset hidden" id="centerHint">—</span>
-            </div>
+
+        <div class="status-bar">
+          <div class="status-item">
+            <span class="status-lbl">Позиция</span>
+            <span class="status-val" id="statusPos">1 / 11</span>
+          </div>
+          <div class="status-item">
+            <span class="status-lbl">Смена</span>
+            <span class="status-val" id="statusShift">№1</span>
+          </div>
+          <div class="status-item">
+            <span class="status-lbl">Дата</span>
+            <span class="status-val" id="statusDate">—</span>
+          </div>
+          <div class="status-item badge-item">
+            <span class="badge" id="statusDayType">—</span>
+          </div>
+          <div class="status-item badge-item" id="statusOffsetWrap" style="display:none">
+            <span class="badge offset" id="statusOffset">+1 день</span>
           </div>
         </div>
+
+        <div class="pipeline">
+          <div class="pipeline-col pipeline-left" id="pipelineLeft"></div>
+          <div class="pipeline-col pipeline-right" id="pipelineRight"></div>
+        </div>
+
         <div class="week-strip" id="weekStrip"></div>
       </div>
 
@@ -646,7 +753,7 @@
         <ul class="legend" id="legend"></ul>
         <div class="note">
           <div class="config-summary" id="configSummary"></div>
-          <b>Правила:</b> ротация сдвигается только в рабочие дни. Кнопки ◀ ▶ — навигация по дням. Полоса под схемой — 9 дней вокруг выбранного.
+          <b>Правила:</b> ротация сдвигается только в рабочие дни. Слева — ручьи 1–10 (снизу вверх), справа — 12 и 13–14.
         </div>
       </aside>
     </div>
@@ -715,20 +822,17 @@
 (function(){
   "use strict";
 
-  // --- диагностика: показываем ошибки прямо на странице ---
   function showFatalError(msg){
     var div = document.createElement("div");
     div.style.cssText = "position:fixed;top:0;left:0;right:0;background:#7a1a1a;color:#fff;padding:14px 18px;z-index:99999;font-family:monospace;font-size:13px;line-height:1.5;box-shadow:0 4px 20px rgba(0,0,0,.5)";
     div.innerHTML = '<b>Ошибка приложения:</b> ' + msg +
-      '<br><small style="opacity:.8">Откройте консоль браузера (F12) для деталей.</small>';
+      '<br><small style="opacity:.8">Откройте консоль (F12) для деталей.</small>';
     document.body.appendChild(div);
   }
   window.addEventListener("error", function(e){
     console.error("[app] Global error:", e.error || e.message);
   });
 
-  var NS = "http://www.w3.org/2000/svg";
-  var CX = 400, CY = 400, R = 300, NODE_R = 38;
   var STORAGE_KEY = "stream-rotation-v4";
 
   var DEFAULT_SETTINGS = {
@@ -761,11 +865,12 @@
   function mod(n, m){ return ((n % m) + m) % m; }
   function deepClone(o){ return JSON.parse(JSON.stringify(o)); }
 
-  function textColor(hex){
-    var r = parseInt(hex.slice(1,3),16);
-    var g = parseInt(hex.slice(3,5),16);
-    var b = parseInt(hex.slice(5,7),16);
-    return ((0.299*r + 0.587*g + 0.114*b) / 255) > 0.6 ? "#050810" : "#ffffff";
+  function hexToRgb(hex){
+    return [
+      parseInt(hex.slice(1,3),16),
+      parseInt(hex.slice(3,5),16),
+      parseInt(hex.slice(5,7),16)
+    ].join(",");
   }
   function startOfDay(d){ var x = new Date(d); x.setHours(0,0,0,0); return x; }
   function isValidDate(d){ return d instanceof Date && !isNaN(d.getTime()); }
@@ -909,95 +1014,68 @@
     }, 3200);
   }
 
-  function createDefs(){
-    var svg = $("ring");
-    var defs = document.createElementNS(NS, "defs");
-    defs.innerHTML =
-      '<filter id="glow-node" x="-50%" y="-50%" width="200%" height="200%">' +
-        '<feGaussianBlur stdDeviation="6" result="blur"/>' +
-        '<feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>' +
-      '</filter>' +
-      '<radialGradient id="ring-inner-bg" cx="50%" cy="50%" r="50%">' +
-        '<stop offset="0%" stop-color="rgba(34,211,238,0.06)"/>' +
-        '<stop offset="50%" stop-color="rgba(167,139,250,0.03)"/>' +
-        '<stop offset="100%" stop-color="rgba(0,0,0,0)"/>' +
-      '</radialGradient>' +
-      '<linearGradient id="ring-stroke-grad" x1="0%" y1="0%" x2="100%" y2="100%">' +
-        '<stop offset="0%" stop-color="rgba(34,211,238,0.25)"/>' +
-        '<stop offset="50%" stop-color="rgba(167,139,250,0.2)"/>' +
-        '<stop offset="100%" stop-color="rgba(34,211,238,0.1)"/>' +
-      '</linearGradient>';
-    svg.appendChild(defs);
-  }
-
-  function buildRing(){
-    var svg = $("ring");
-    svg.innerHTML = "";
+  /* ---------- Pipeline ---------- */
+  function buildPipeline(){
+    var left = $("pipelineLeft");
+    var right = $("pipelineRight");
+    left.innerHTML = "";
+    right.innerHTML = "";
     nodes = [];
-    createDefs();
+
     var N = RING.length;
 
-    var glow = document.createElementNS(NS, "circle");
-    glow.setAttribute("cx", CX); glow.setAttribute("cy", CY);
-    glow.setAttribute("r", R + 60);
-    glow.setAttribute("fill", "url(#ring-inner-bg)");
-    svg.appendChild(glow);
+    // Левая колонка: ручьи 1..10 (в порядке убывания сверху вниз: 10, 9, ..., 1)
+    // Все индексы RING, которые соответствуют однозначным 1–10 (число, не массив)
+    // То есть индексы 0..8 в текущем RING.
+    // Найдём все индексы, у которых позиция — число и оно в диапазоне 1..10
+    var leftIdx = [];
+    var rightIdx = [];
+    for (var i = 0; i < N; i++){
+      var pos = RING[i];
+      if (Array.isArray(pos)){
+        rightIdx.push(i);
+      } else if (typeof pos === "number" && pos >= 1 && pos <= 10){
+        leftIdx.push(i);
+      } else {
+        rightIdx.push(i);
+      }
+    }
+    // Сортируем левую колонку по номеру ручья по возрастанию
+    leftIdx.sort(function(a, b){ return RING[a] - RING[b]; });
+    // Сверху вниз: от большего к меньшему
+    leftIdx.reverse();
 
-    [R, R-62].forEach(function(rr, i){
-      var c = document.createElementNS(NS, "circle");
-      c.setAttribute("cx", CX); c.setAttribute("cy", CY); c.setAttribute("r", rr);
-      c.setAttribute("fill", "none");
-      c.setAttribute("stroke", i === 0 ? "url(#ring-stroke-grad)" : "rgba(148,163,184,0.06)");
-      c.setAttribute("stroke-width", "1.2");
-      if (i === 1) c.setAttribute("stroke-dasharray", "2 8");
-      svg.appendChild(c);
+    // Создаём карточки сверху вниз
+    for (var l = 0; l < leftIdx.length; l++){
+      var cardL = createStreamCard(leftIdx[l]);
+      left.appendChild(cardL);
+      nodes[leftIdx[l]] = cardL;
+    }
+    // Правая колонка: 12, 13-14 (сверху вниз)
+    rightIdx.sort(function(a, b){
+      var va = Array.isArray(RING[a]) ? RING[a][0] : RING[a];
+      var vb = Array.isArray(RING[b]) ? RING[b][0] : RING[b];
+      return va - vb;
     });
+    for (var r = 0; r < rightIdx.length; r++){
+      var cardR = createStreamCard(rightIdx[r]);
+      right.appendChild(cardR);
+      nodes[rightIdx[r]] = cardR;
+    }
+  }
 
-    var deco = document.createElementNS(NS, "circle");
-    deco.setAttribute("cx", CX); deco.setAttribute("cy", CY);
-    deco.setAttribute("r", R + 40);
-    deco.setAttribute("fill", "none");
-    deco.setAttribute("stroke", "rgba(34,211,238,0.08)");
-    deco.setAttribute("stroke-width", "1");
-    deco.setAttribute("stroke-dasharray", "1 12");
-    svg.appendChild(deco);
+  function createStreamCard(idx){
+    var streams = RING[idx];
+    var isPair = Array.isArray(streams);
+    var label = isPair ? streams.join("–") : String(streams);
 
-    var anim = document.createElementNS(NS, "animateTransform");
-    anim.setAttribute("attributeName", "transform");
-    anim.setAttribute("type", "rotate");
-    anim.setAttribute("from", "0 " + CX + " " + CY);
-    anim.setAttribute("to", "360 " + CX + " " + CY);
-    anim.setAttribute("dur", "80s");
-    anim.setAttribute("repeatCount", "indefinite");
-    deco.appendChild(anim);
-
-    RING.forEach(function(streams, i){
-      var ang = (-90 + i * (360 / N)) * Math.PI / 180;
-      var x = CX + R * Math.cos(ang);
-      var y = CY + R * Math.sin(ang);
-      var isPair = Array.isArray(streams);
-
-      var g = document.createElementNS(NS, "g");
-
-      var circle = document.createElementNS(NS, "circle");
-      circle.setAttribute("cx", x); circle.setAttribute("cy", y);
-      circle.setAttribute("r", NODE_R);
-      circle.setAttribute("class", "stream-circle");
-      if (isPair) circle.setAttribute("stroke-dasharray", "6 5");
-
-      var label = document.createElementNS(NS, "text");
-      label.setAttribute("x", x); label.setAttribute("y", y);
-      label.setAttribute("text-anchor", "middle");
-      label.setAttribute("dominant-baseline", "central");
-      label.setAttribute("class", "stream-num");
-      label.textContent = isPair ? streams.join("–") : String(streams);
-      if (isPair) label.style.fontSize = "22px";
-
-      g.appendChild(circle);
-      g.appendChild(label);
-      svg.appendChild(g);
-      nodes.push({ circle: circle, label: label });
-    });
+    var card = document.createElement("div");
+    card.className = "stream-card" + (isPair ? " pair" : "");
+    card.dataset.idx = idx;
+    card.innerHTML =
+      '<span class="sc-num">' + label + '</span>' +
+      '<span class="sc-name">—</span>';
+    return card;
   }
 
   function viewDate(){
@@ -1011,17 +1089,20 @@
     return d >= EPOCH;
   }
 
-  function renderRing(view){
+  function renderPipeline(view){
     var N = RING.length;
     var cyclePos = mod(shiftForDate(view), N);
     var shift = shiftForDate(view);
 
+    // Сброс карточек
     for (var i = 0; i < nodes.length; i++){
-      var n = nodes[i];
-      n.circle.style.fill = "rgba(10,18,32,0.5)";
-      n.circle.style.stroke = "rgba(148,163,184,0.15)";
-      n.circle.style.filter = "none";
-      n.label.style.fill = "rgba(148,163,184,0.6)";
+      var card = nodes[i];
+      if (!card) continue;
+      card.classList.remove("occupied");
+      card.style.removeProperty("--stream-color");
+      card.style.removeProperty("--stream-rgb");
+      var nameEl = card.querySelector(".sc-name");
+      if (nameEl) nameEl.textContent = "—";
     }
 
     var html = "";
@@ -1030,15 +1111,15 @@
       var baseIdx = findBaseIndex(person.base);
       var valid = baseIdx >= 0;
       var curIdx = valid ? mod(baseIdx + cyclePos, N) : 0;
-      var node = nodes[curIdx];
+      var card = nodes[curIdx];
       var pos = RING[curIdx];
-      var tc = textColor(person.color);
 
-      if (valid){
-        node.circle.style.fill = person.color;
-        node.circle.style.stroke = person.color;
-        node.circle.style.filter = "url(#glow-node)";
-        node.label.style.fill = tc;
+      if (valid && card){
+        card.classList.add("occupied");
+        card.style.setProperty("--stream-color", person.color);
+        card.style.setProperty("--stream-rgb", hexToRgb(person.color));
+        var nameEl = card.querySelector(".sc-name");
+        if (nameEl) nameEl.textContent = person.name;
       }
 
       var isPair = Array.isArray(pos);
@@ -1053,23 +1134,21 @@
     }
     $("legend").innerHTML = html;
 
-    $("centerNum").textContent = String(cyclePos + 1);
-    $("centerOf").textContent = "из " + N;
-    $("centerDate").textContent = formatRu(view);
-    $("centerShift").textContent = "Смена №" + (shift + 1);
+    $("statusPos").textContent = (cyclePos + 1) + " / " + N;
+    $("statusShift").textContent = "№" + (shift + 1);
+    $("statusDate").textContent = formatRu(view);
 
     var work = isWorkDay(view);
-    var dayType = $("centerDayType");
+    var dayType = $("statusDayType");
     dayType.textContent = work ? "Рабочий день" : "Выходной";
     dayType.className = "badge " + (work ? "work" : "rest");
 
-    var hint = $("centerHint");
     if (dayOffset === 0){
-      hint.className = "badge offset hidden";
+      $("statusOffsetWrap").style.display = "none";
     } else {
       var nn = Math.abs(dayOffset);
-      hint.textContent = (dayOffset > 0 ? "+" : "−") + nn + " " + plural(nn, "день", "дня", "дней");
-      hint.className = "badge offset";
+      $("statusOffset").textContent = (dayOffset > 0 ? "+" : "−") + nn + " " + plural(nn, "день", "дня", "дней");
+      $("statusOffsetWrap").style.display = "";
     }
 
     $("prev").disabled = !canGoBack();
@@ -1110,10 +1189,11 @@
 
   function render(){
     var view = viewDate();
-    renderRing(view);
+    renderPipeline(view);
     renderWeekStrip(view);
   }
 
+  /* ---------- Settings UI ---------- */
   function renderEmployeesEditor(list){
     var ring;
     try { ring = parseRing($("setRing").value || settings.ringSpec); }
@@ -1320,7 +1400,7 @@
       try { applySettings(settings); }
       catch(e){ showToast("Ошибка применения: " + e.message, "error"); return; }
       dayOffset = 0;
-      buildRing();
+      buildPipeline();
       renderEmployeesEditor(settings.employees);
       updatePatternPreview();
       updateRingPreview();
@@ -1336,7 +1416,7 @@
       try { applySettings(settings); }
       catch(e){ showToast("Ошибка: " + e.message, "error"); return; }
       dayOffset = 0;
-      buildRing();
+      buildPipeline();
       $("setEpoch").value = settings.epoch;
       $("setWorkPattern").value = settings.workPattern;
       $("setDaysPerShift").value = settings.daysPerShift;
@@ -1367,7 +1447,7 @@
         persistSettings(settings);
       }
 
-      buildRing();
+      buildPipeline();
       $("setEpoch").value = settings.epoch;
       $("setWorkPattern").value = settings.workPattern;
       $("setDaysPerShift").value = settings.daysPerShift;
