@@ -1,0 +1,673 @@
+<script>
+(() => {
+  "use strict";
+
+  const NS = "http://www.w3.org/2000/svg";
+  const CX = 400, CY = 400, R = 300, NODE_R = 38;
+  const STORAGE_KEY = "stream-rotation-v3";
+
+  const DEFAULT_SETTINGS = {
+    epoch: "2025-01-01",
+    workPattern: "1100",
+    daysPerShift: 1,
+    ringSpec: "1,3,4,5,6,7,8,9,10,12,13-14",
+    employees: [
+      { name: "Алексей", color: "#f87171", base: "1"     },
+      { name: "Мария",   color: "#fb923c", base: "3"     },
+      { name: "Дмитрий", color: "#fbbf24", base: "4"     },
+      { name: "Ольга",   color: "#a3e635", base: "5"     },
+      { name: "Сергей",  color: "#34d399", base: "6"     },
+      { name: "Анна",    color: "#2dd4bf", base: "7"     },
+      { name: "Павел",   color: "#22d3ee", base: "8"     },
+      { name: "Елена",   color: "#60a5fa", base: "9"     },
+      { name: "Игорь",   color: "#818cf8", base: "10"    },
+      { name: "Татьяна", color: "#a78bfa", base: "12"    },
+      { name: "Николай", color: "#e879f9", base: "13-14" }
+    ]
+  };
+
+  let settings   = loadSettings();
+  let dayOffset  = 0;
+  let lastDayKey = "";
+  let nodes      = [];
+  let RING, PEOPLE;
+  let EPOCH, WORK_PATTERN, DAYS_PER_SHIFT;
+
+  const $ = (id) => document.getElementById(id);
+  const mod = (n, m) => ((n % m) + m) % m;
+  const deepClone = (o) => JSON.parse(JSON.stringify(o));
+
+  /* ---------- Утилиты ---------- */
+  function textColor(hex) {
+    const r = parseInt(hex.slice(1,3),16);
+    const g = parseInt(hex.slice(3,5),16);
+    const b = parseInt(hex.slice(5,7),16);
+    return ((0.299*r + 0.587*g + 0.114*b) / 255) > 0.6 ? "#050810" : "#ffffff";
+  }
+  function startOfDay(d) {
+    const x = new Date(d);
+    x.setHours(0,0,0,0);
+    return x;
+  }
+  function parseISODate(s) {
+    const [y, m, d] = s.split("-").map(Number);
+    return new Date(y, m - 1, d);
+  }
+  function formatRu(date) {
+    const m = ["января","февраля","марта","апреля","мая","июня",
+               "июля","августа","сентября","октября","ноября","декабря"];
+    return `${date.getDate()} ${m[date.getMonth()]} ${date.getFullYear()}`;
+  }
+  function plural(n, one, few, many) {
+    const a = Math.abs(n) % 100, b = a % 10;
+    if (a > 10 && a < 20) return many;
+    if (b > 1 && b < 5) return few;
+    if (b === 1) return one;
+    return many;
+  }
+  function parseRing(spec) {
+    const parts = String(spec).split(",").map(s => s.trim()).filter(Boolean);
+    if (!parts.length) throw new Error("Список ручьёв пуст");
+    const out = [];
+    for (const p of parts) {
+      if (p.includes("-")) {
+        const pair = p.split("-").map(s => Number(s.trim()));
+        if (pair.length !== 2 || pair.some(isNaN))
+          throw new Error(`Неверный формат пары: "${p}"`);
+        out.push(pair);
+      } else {
+        const n = Number(p);
+        if (isNaN(n)) throw new Error(`Неверный формат позиции: "${p}"`);
+        out.push(n);
+      }
+    }
+    return out;
+  }
+
+  // FIX #1, #2: пустая строка и нецифры → null, а не 0/NaN
+  function parseBase(s) {
+    if (typeof s !== "string") return s;
+    const t = s.trim();
+    if (!t) return null;
+    if (t.includes("-")) {
+      const parts = t.split("-").map(x => Number(x.trim()));
+      return parts.some(isNaN) ? null : parts;
+    }
+    const n = Number(t);
+    return isNaN(n) ? null : n;
+  }
+  function baseEquals(a, b) {
+    if (Array.isArray(a) && Array.isArray(b)) return a[0] === b[0] && a[1] === b[1];
+    return a === b;
+  }
+  function findBaseIndex(base) {
+    return RING.findIndex(r => baseEquals(r, base));
+  }
+  function posLabel(pos) {
+    return Array.isArray(pos) ? `Ручьи ${pos.join("–")}` : `Ручей ${pos}`;
+  }
+  // FIX #4: единое форматирование base для любых типов
+  function baseToString(base) {
+    if (Array.isArray(base)) return base.join("-");
+    if (base == null) return "—";
+    return String(base);
+  }
+
+  /* ---------- Даты и график ---------- */
+  function daysFromEpoch(date) {
+    return Math.round((startOfDay(date) - EPOCH) / 86400000);
+  }
+  function isWorkDay(date) {
+    return WORK_PATTERN[mod(daysFromEpoch(date), WORK_PATTERN.length)];
+  }
+  function workingDaysInclusive(date) {
+    const d = daysFromEpoch(date);
+    if (d < 0) return 0;
+    const perPeriod = WORK_PATTERN.filter(Boolean).length;
+    const q = Math.floor(d / WORK_PATTERN.length);
+    const r = d - q * WORK_PATTERN.length;
+    let count = q * perPeriod;
+    for (let i = 0; i <= r; i++) if (WORK_PATTERN[i]) count++;
+    return count;
+  }
+  function shiftForDate(date) {
+    const wd = workingDaysInclusive(date);
+    if (wd === 0) return 0;
+    return Math.floor((wd - 1) / DAYS_PER_SHIFT);
+  }
+
+  /* ---------- Хранилище ---------- */
+  function loadSettings() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && parsed.epoch && parsed.workPattern && parsed.ringSpec &&
+            Array.isArray(parsed.employees) && parsed.employees.length) {
+          return parsed;
+        }
+      }
+    } catch(e) { console.warn("Не удалось загрузить настройки:", e); }
+    return deepClone(DEFAULT_SETTINGS);
+  }
+  function persistSettings(s) {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(s)); }
+    catch(e) { console.warn("Не удалось сохранить:", e); }
+  }
+  function applySettings(s) {
+    EPOCH = parseISODate(s.epoch);
+    EPOCH.setHours(0,0,0,0);
+    WORK_PATTERN = s.workPattern.split("").map(c => c === "1");
+    DAYS_PER_SHIFT = Math.max(1, parseInt(s.daysPerShift, 10) || 1);
+    RING = parseRing(s.ringSpec);
+    PEOPLE = s.employees.map(e => ({
+      name: e.name,
+      color: e.color,
+      base: parseBase(e.base)
+    }));
+  }
+
+  /* ---------- Toast ---------- */
+  function showToast(msg, type = "info") {
+    const container = $("toastContainer");
+    if (!container) return;
+    const toast = document.createElement("div");
+    toast.className = `toast ${type}`;
+    toast.textContent = msg;
+    container.appendChild(toast);
+    requestAnimationFrame(() => toast.classList.add("show"));
+    setTimeout(() => {
+      toast.classList.remove("show");
+      setTimeout(() => toast.remove(), 350);
+    }, 3200);
+  }
+
+  /* ---------- SVG ---------- */
+  function createDefs() {
+    const svg = $("ring");
+    const defs = document.createElementNS(NS, "defs");
+    defs.innerHTML = `
+      <filter id="glow-node" x="-50%" y="-50%" width="200%" height="200%">
+        <feGaussianBlur stdDeviation="6" result="blur"/>
+        <feMerge>
+          <feMergeNode in="blur"/>
+          <feMergeNode in="SourceGraphic"/>
+        </feMerge>
+      </filter>
+      <radialGradient id="ring-inner-bg" cx="50%" cy="50%" r="50%">
+        <stop offset="0%" stop-color="rgba(34,211,238,0.06)"/>
+        <stop offset="50%" stop-color="rgba(167,139,250,0.03)"/>
+        <stop offset="100%" stop-color="rgba(0,0,0,0)"/>
+      </radialGradient>
+      <linearGradient id="ring-stroke-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="rgba(34,211,238,0.25)"/>
+        <stop offset="50%" stop-color="rgba(167,139,250,0.2)"/>
+        <stop offset="100%" stop-color="rgba(34,211,238,0.1)"/>
+      </linearGradient>
+    `;
+    svg.appendChild(defs);
+  }
+
+  function buildRing() {
+    const svg = $("ring");
+    svg.innerHTML = "";
+    nodes = [];
+    createDefs();
+
+    const N = RING.length;
+
+    const glow = document.createElementNS(NS, "circle");
+    glow.setAttribute("cx", CX); glow.setAttribute("cy", CY);
+    glow.setAttribute("r", R + 60);
+    glow.setAttribute("fill", "url(#ring-inner-bg)");
+    svg.appendChild(glow);
+
+    [R, R-62].forEach((rr, i) => {
+      const c = document.createElementNS(NS, "circle");
+      c.setAttribute("cx", CX); c.setAttribute("cy", CY); c.setAttribute("r", rr);
+      c.setAttribute("fill", "none");
+      c.setAttribute("stroke", i === 0 ? "url(#ring-stroke-grad)" : "rgba(148,163,184,0.06)");
+      c.setAttribute("stroke-width", "1.2");
+      if (i === 1) c.setAttribute("stroke-dasharray", "2 8");
+      svg.appendChild(c);
+    });
+
+    const deco = document.createElementNS(NS, "circle");
+    deco.setAttribute("cx", CX); deco.setAttribute("cy", CY);
+    deco.setAttribute("r", R + 40);
+    deco.setAttribute("fill", "none");
+    deco.setAttribute("stroke", "rgba(34,211,238,0.08)");
+    deco.setAttribute("stroke-width", "1");
+    deco.setAttribute("stroke-dasharray", "1 12");
+    svg.appendChild(deco);
+
+    const anim = document.createElementNS(NS, "animateTransform");
+    anim.setAttribute("attributeName", "transform");
+    anim.setAttribute("type", "rotate");
+    anim.setAttribute("from", `0 ${CX} ${CY}`);
+    anim.setAttribute("to", `360 ${CX} ${CY}`);
+    anim.setAttribute("dur", "80s");
+    anim.setAttribute("repeatCount", "indefinite");
+    deco.appendChild(anim);
+
+    RING.forEach((streams, i) => {
+      const ang = (-90 + i * (360 / N)) * Math.PI / 180;
+      const x = CX + R * Math.cos(ang);
+      const y = CY + R * Math.sin(ang);
+      const isPair = Array.isArray(streams);
+
+      const g = document.createElementNS(NS, "g");
+
+      const circle = document.createElementNS(NS, "circle");
+      circle.setAttribute("cx", x); circle.setAttribute("cy", y);
+      circle.setAttribute("r", NODE_R);
+      circle.setAttribute("class", "stream-circle");
+      if (isPair) circle.setAttribute("stroke-dasharray", "6 5");
+
+      const label = document.createElementNS(NS, "text");
+      label.setAttribute("x", x); label.setAttribute("y", y);
+      label.setAttribute("text-anchor", "middle");
+      label.setAttribute("dominant-baseline", "central");
+      label.setAttribute("class", "stream-num");
+      label.textContent = isPair ? streams.join("–") : String(streams);
+      if (isPair) label.style.fontSize = "22px";
+
+      g.append(circle, label);
+      svg.appendChild(g);
+      nodes.push({ circle, label });
+    });
+  }
+
+  function viewDate() {
+    const d = startOfDay(new Date());
+    d.setDate(d.getDate() + dayOffset);
+    return d;
+  }
+  function canGoBack() {
+    const d = viewDate();
+    d.setDate(d.getDate() - 1);
+    return d >= EPOCH;
+  }
+  function escapeHtml(s) {
+    return String(s).replace(/[&<>"']/g, c => ({
+      "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+    }[c]));
+  }
+
+  function renderRing(view) {
+    const N = RING.length;
+    const cyclePos = mod(shiftForDate(view), N);
+    const shift = shiftForDate(view);
+
+    for (const n of nodes) {
+      n.circle.style.fill = "rgba(10,18,32,0.5)";
+      n.circle.style.stroke = "rgba(148,163,184,0.15)";
+      n.circle.style.filter = "none";
+      n.label.style.fill = "rgba(148,163,184,0.6)";
+    }
+
+    let html = "";
+    for (const p of PEOPLE) {
+      const baseIdx = findBaseIndex(p.base);
+      const valid = baseIdx >= 0;
+      const curIdx = valid ? mod(baseIdx + cyclePos, N) : 0;
+      const node = nodes[curIdx];
+      const pos = RING[curIdx];
+      const tc = textColor(p.color);
+
+      if (valid) {
+        node.circle.style.fill = p.color;
+        node.circle.style.stroke = p.color;
+        node.circle.style.filter = "url(#glow-node)";
+        node.label.style.fill = tc;
+      }
+
+      const isPair = Array.isArray(pos);
+      // FIX #4: escape + правильное форматирование base
+      const label = valid
+        ? posLabel(pos)
+        : `⚠ база «${escapeHtml(baseToString(p.base))}» не в кольце`;
+
+      html += `
+        <li class="legend-item${valid ? "" : " invalid"}">
+          <span class="dot" style="background:${p.color};color:${p.color}"></span>
+          <span class="l-name">${escapeHtml(p.name)}</span>
+          <span class="l-streams${isPair && valid ? " pair" : ""}${valid ? "" : " err"}">${label}</span>
+        </li>`;
+    }
+    $("legend").innerHTML = html;
+
+    $("centerNum").textContent = String(cyclePos + 1);
+    $("centerOf").textContent = `из ${N}`;
+    $("centerDate").textContent = formatRu(view);
+    $("centerShift").textContent = `Смена №${shift + 1}`;
+
+    const work = isWorkDay(view);
+    const dayType = $("centerDayType");
+    dayType.textContent = work ? "Рабочий день" : "Выходной";
+    dayType.className = "badge " + (work ? "work" : "rest");
+
+    const hint = $("centerHint");
+    if (dayOffset === 0) {
+      hint.className = "badge offset hidden";
+    } else {
+      const n = Math.abs(dayOffset);
+      hint.textContent = (dayOffset > 0 ? "+" : "−") + n + " " + plural(n, "день", "дня", "дней");
+      hint.className = "badge offset";
+    }
+
+    $("prev").disabled = !canGoBack();
+    $("today").disabled = dayOffset === 0;
+
+    const fut = daysFromEpoch(new Date()) < 0;
+    $("futureWarn").classList.toggle("hidden", !fut);
+
+    const wCount = WORK_PATTERN.filter(Boolean).length;
+    const rCount = WORK_PATTERN.length - wCount;
+    $("configSummary").innerHTML = `
+      <b>График:</b> <span>${wCount}/${rCount}</span> ·
+      <b>Старт:</b> <span>${formatRu(EPOCH)}</span><br>
+      <b>Позиций:</b> <span>${N}</span> ·
+      <b>Сотрудников:</b> <span>${PEOPLE.length}</span>
+    `;
+  }
+
+  function renderWeekStrip(view) {
+    const today = startOfDay(new Date());
+    const wdShort = ["Вс","Пн","Вт","Ср","Чт","Пт","Сб"];
+    let html = "";
+    for (let i = -4; i <= 4; i++) {
+      const d = new Date(view);
+      d.setDate(d.getDate() + i);
+      const isW = isWorkDay(d);
+      const isToday = d.getTime() === today.getTime();
+      const isCurrent = i === 0;
+      const cls = ["day-cell", isW ? "work" : "rest"];
+      if (isToday) cls.push("today");
+      if (isCurrent) cls.push("current");
+      html += `
+        <div class="${cls.join(" ")}" data-delta="${i}">
+          <div class="wd">${wdShort[d.getDay()]}</div>
+          <div class="dn">${d.getDate()}</div>
+        </div>`;
+    }
+    $("weekStrip").innerHTML = html;
+  }
+
+  function render() {
+    const view = viewDate();
+    renderRing(view);
+    renderWeekStrip(view);
+  }
+
+  /* ---------- Настройки: UI ---------- */
+  function renderEmployeesEditor(list) {
+    let ring;
+    try { ring = parseRing($("setRing").value || settings.ringSpec); }
+    catch(e) { ring = RING || [1]; }
+    const optsHtml = ring.map(pos => {
+      const val = Array.isArray(pos) ? pos.join("-") : String(pos);
+      const lbl = Array.isArray(pos) ? `Ручьи ${pos.join("–")}` : `Ручей ${pos}`;
+      return `<option value="${val}">${lbl}</option>`;
+    }).join("");
+
+    const editor = $("employeesEditor");
+    editor.innerHTML = list.map((e, i) => `
+      <div class="emp-row" data-idx="${i}">
+        <input type="color" class="emp-color" value="${e.color}">
+        <input type="text" class="emp-name" value="${escapeHtml(e.name)}" placeholder="Имя">
+        <select class="emp-base">${optsHtml}</select>
+        <button type="button" class="emp-remove" title="Удалить">✕</button>
+      </div>
+    `).join("");
+
+    // FIX #3: нормализация base — если массив/null, корректно подставляем
+    editor.querySelectorAll(".emp-row").forEach((row, i) => {
+      const sel = row.querySelector(".emp-base");
+      const wanted = baseToString(list[i].base);
+      sel.value = wanted;
+      if (sel.value !== wanted) sel.selectedIndex = 0;
+    });
+
+    $("empCount").textContent = list.length;
+  }
+
+  function collectEmployees() {
+    return Array.from(document.querySelectorAll(".emp-row")).map(row => ({
+      color: row.querySelector(".emp-color").value,
+      name:  row.querySelector(".emp-name").value.trim(),
+      base:  row.querySelector(".emp-base").value
+    }));
+  }
+
+  function updateEmployeeBaseOptions(ring) {
+    const opts = ring.map(pos => ({
+      val: Array.isArray(pos) ? pos.join("-") : String(pos),
+      lbl: Array.isArray(pos) ? `Ручьи ${pos.join("–")}` : `Ручей ${pos}`
+    }));
+    const html = opts.map(o => `<option value="${o.val}">${o.lbl}</option>`).join("");
+    document.querySelectorAll(".emp-base").forEach(sel => {
+      const cur = sel.value;
+      sel.innerHTML = html;
+      if (opts.find(o => o.val === cur)) sel.value = cur;
+      else sel.selectedIndex = 0;
+    });
+  }
+
+  function updatePatternPreview() {
+    const pat = $("setWorkPattern").value.trim();
+    const preview = $("patternPreview");
+    if (!/^[01]+$/.test(pat)) {
+      preview.innerHTML = `<div class="pat-info"><span class="err">Только 0 и 1</span></div>`;
+      return;
+    }
+    const w = (pat.match(/1/g) || []).length;
+    const r = pat.length - w;
+    const dots = pat.split("").map((c, i) =>
+      `<span class="pat-dot ${c === "1" ? "work" : "rest"}">${i+1}</span>`
+    ).join("");
+    preview.innerHTML = `<div class="pat-dots">${dots}</div>
+      <div class="pat-info">${w} рабочих · ${r} выходных · цикл ${pat.length} дн.</div>`;
+  }
+
+  function updateRingPreview() {
+    const raw = $("setRing").value.trim();
+    const preview = $("ringPreview");
+    try {
+      const ring = parseRing(raw);
+      const chips = ring.map((pos, i) => {
+        const lbl = Array.isArray(pos) ? pos.join("–") : String(pos);
+        return `<span class="ring-chip">${i+1}. ${lbl}</span>`;
+      }).join("");
+      preview.innerHTML = `${chips}<div class="ring-info">${ring.length} позиций</div>`;
+      return ring;
+    } catch(e) {
+      preview.innerHTML = `<div class="ring-info"><span class="err">${escapeHtml(e.message)}</span></div>`;
+      return null;
+    }
+  }
+
+  function collectSettingsDraft() {
+    return {
+      epoch: $("setEpoch").value,
+      workPattern: $("setWorkPattern").value.trim(),
+      daysPerShift: parseInt($("setDaysPerShift").value, 10) || 1,
+      ringSpec: $("setRing").value.trim(),
+      employees: collectEmployees()
+    };
+  }
+
+  function validateDraft(d) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(d.epoch)) return "Некорректная дата начала графика";
+    if (!/^[01]+$/.test(d.workPattern)) return "Паттерн должен состоять только из 0 и 1";
+    if (d.daysPerShift < 1) return "Рабочих дней на позицию должно быть ≥ 1";
+    let ring;
+    try { ring = parseRing(d.ringSpec); } catch(e) { return e.message; }
+    if (!d.employees.length) return "Добавьте хотя бы одного сотрудника";
+    for (const e of d.employees) {
+      if (!e.name) return "У каждого сотрудника должно быть имя";
+      if (!/^#[0-9a-fA-F]{6}$/.test(e.color)) return `Некорректный цвет у «${e.name || "без имени"}»`;
+      const base = parseBase(e.base);
+      if (base === null) return `У «${e.name}» не выбрана корректная базовая позиция`;
+      if (!ring.find(r => baseEquals(r, base)))
+        return `У «${e.name}» базовая позиция «${baseToString(base)}» отсутствует в кольце`;
+    }
+    return null;
+  }
+
+  /* ---------- Вкладки ---------- */
+  function switchTab(name) {
+    document.querySelectorAll(".tab-btn").forEach(b =>
+      b.classList.toggle("active", b.dataset.tab === name));
+    document.querySelectorAll(".tab-panel").forEach(p =>
+      p.classList.toggle("hidden", p.id !== "tab-" + name));
+    // FIX #6: безопасное обновление URL
+    try {
+      if (location.hash.slice(1) !== name) {
+        history.replaceState(null, "", "#" + name);
+      }
+    } catch(e) { /* игнорируем — некоторые окружения блокируют */ }
+  }
+
+  /* ---------- Bind ---------- */
+  function bindUI() {
+    document.querySelectorAll(".tab-btn").forEach(b => {
+      b.addEventListener("click", () => switchTab(b.dataset.tab));
+    });
+    const initial = ["view","settings"].includes(location.hash.slice(1))
+      ? location.hash.slice(1) : "view";
+    switchTab(initial);
+
+    $("prev").addEventListener("click", () => {
+      if (!canGoBack()) return;
+      dayOffset--; render();
+    });
+    $("next").addEventListener("click", () => { dayOffset++; render(); });
+    $("today").addEventListener("click", () => { dayOffset = 0; render(); });
+    $("weekStrip").addEventListener("click", (e) => {
+      const cell = e.target.closest("[data-delta]");
+      if (!cell) return;
+      const delta = parseInt(cell.dataset.delta, 10);
+      const d = viewDate();
+      d.setDate(d.getDate() + delta);
+      if (d < EPOCH) {
+        showToast("Раньше даты начала графика смотреть нельзя", "info");
+        return;
+      }
+      dayOffset += delta;
+      render();
+    });
+    document.addEventListener("keydown", (e) => {
+      if (e.target.matches("input, select, textarea")) return;
+      if (e.key === "ArrowRight") { dayOffset++; render(); }
+      if (e.key === "ArrowLeft" && canGoBack()) { dayOffset--; render(); }
+    });
+
+    $("setWorkPattern").addEventListener("input", updatePatternPreview);
+    $("patternPresets").addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-pattern]");
+      if (!btn) return;
+      $("setWorkPattern").value = btn.dataset.pattern;
+      updatePatternPreview();
+    });
+    $("setRing").addEventListener("input", () => {
+      const ring = updateRingPreview();
+      if (ring) updateEmployeeBaseOptions(ring);
+    });
+
+    // FIX #5: показываем toast, если кольцо невалидно
+    $("addEmployee").addEventListener("click", () => {
+      let ring;
+      try { ring = parseRing($("setRing").value); }
+      catch(e) {
+        showToast("Сначала исправьте кольцо ручьёв: " + e.message, "error");
+        return;
+      }
+      const list = collectEmployees();
+      const firstBase = Array.isArray(ring[0]) ? ring[0].join("-") : String(ring[0]);
+      list.push({ name: "", color: "#94a3b8", base: firstBase });
+      renderEmployeesEditor(list);
+    });
+
+    $("employeesEditor").addEventListener("click", (e) => {
+      const btn = e.target.closest(".emp-remove");
+      if (!btn) return;
+      const idx = parseInt(btn.closest(".emp-row").dataset.idx, 10);
+      const list = collectEmployees();
+      if (list.length <= 1) {
+        showToast("Должен остаться хотя бы один сотрудник", "error");
+        return;
+      }
+      list.splice(idx, 1);
+      renderEmployeesEditor(list);
+    });
+
+    $("saveSettings").addEventListener("click", () => {
+      const draft = collectSettingsDraft();
+      const err = validateDraft(draft);
+      if (err) { showToast(err, "error"); return; }
+      settings = draft;
+      persistSettings(settings);
+      try { applySettings(settings); }
+      catch(e) { showToast("Ошибка применения: " + e.message, "error"); return; }
+      dayOffset = 0;
+      buildRing();
+      renderEmployeesEditor(settings.employees);
+      updatePatternPreview();
+      updateRingPreview();
+      render();
+      showToast("Сохранено и применено", "ok");
+      setTimeout(() => switchTab("view"), 800);
+    });
+
+    $("resetSettings").addEventListener("click", () => {
+      if (!confirm("Сбросить все настройки по умолчанию?")) return;
+      settings = deepClone(DEFAULT_SETTINGS);
+      persistSettings(settings);
+      applySettings(settings);
+      dayOffset = 0;
+      buildRing();
+      $("setEpoch").value = settings.epoch;
+      $("setWorkPattern").value = settings.workPattern;
+      $("setDaysPerShift").value = settings.daysPerShift;
+      $("setRing").value = settings.ringSpec;
+      renderEmployeesEditor(settings.employees);
+      updatePatternPreview();
+      updateRingPreview();
+      render();
+      showToast("Настройки сброшены", "ok");
+    });
+  }
+
+  function startMidnightWatcher() {
+    lastDayKey = startOfDay(new Date()).toDateString();
+    setInterval(() => {
+      const key = startOfDay(new Date()).toDateString();
+      if (key !== lastDayKey) { lastDayKey = key; render(); }
+    }, 60000);
+  }
+
+  function init() {
+    try { applySettings(settings); }
+    catch(e) {
+      console.warn("Настройки повреждены — сброс:", e);
+      settings = deepClone(DEFAULT_SETTINGS);
+      applySettings(settings);
+      persistSettings(settings);
+    }
+    buildRing();
+    $("setEpoch").value = settings.epoch;
+    $("setWorkPattern").value = settings.workPattern;
+    $("setDaysPerShift").value = settings.daysPerShift;
+    $("setRing").value = settings.ringSpec;
+    renderEmployeesEditor(settings.employees);
+    updatePatternPreview();
+    updateRingPreview();
+    bindUI();
+    render();
+    startMidnightWatcher();
+  }
+
+  init();
+})();
+</script>
