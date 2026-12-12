@@ -3,1533 +3,233 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Ротация ручьёв · график 2/2 · синхронизация</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<title>Превью: Лесная мята</title>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
-<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
 <style>
   :root{
-    --bg-deep:#050810;
-    --bg-card:rgba(15,23,42,.55);
-    --bg-input:#0a1220;
+    --bg-deep:#0d1f1a;
+    --bg-mid:#142b24;
+    --bg-card:rgba(25,48,40,.6);
+    --bg-input:#1a362d;
     --border-soft:rgba(148,163,184,.12);
-    --text-primary:#f1f5f9;
-    --text-secondary:#94a3b8;
-    --text-muted:#64748b;
-    --cyan:#22d3ee;
-    --violet:#a78bfa;
-    --emerald:#34d399;
-    --amber:#fbbf24;
-    --rose:#fb7185;
-    --radius-sm:9px;
-    --radius-md:13px;
-    --radius-lg:20px;
+    --text-primary:#e2f0e9;
+    --text-secondary:#9fb8ad;
+    --text-muted:#6b8278;
+    --accent1:#6ee7b7;
+    --accent2:#7dd3fc;
+    --emerald:#86efac;
+    --amber:#fde68a;
+    --rose:#fda4af;
+    --violet:#c4b5fd;
+    --radius-sm:9px; --radius-md:13px; --radius-lg:20px;
     --ease:cubic-bezier(.4,0,.2,1);
-    --ease-spring:cubic-bezier(.34,1.56,.64,1);
   }
   *{box-sizing:border-box}
-  html,body{margin:0;padding:0}
   body{
-    min-height:100vh;
-    padding:28px 18px 80px;
-    font-family:'Inter',ui-sans-serif,system-ui,sans-serif;
-    color:var(--text-primary);
+    margin:0;padding:26px 18px 60px;min-height:100vh;
+    font-family:'Inter',sans-serif;color:var(--text-primary);
     background:var(--bg-deep);
     background-image:
-      radial-gradient(ellipse 800px 500px at 15% 5%, rgba(34,211,238,.1), transparent 60%),
-      radial-gradient(ellipse 900px 600px at 85% 95%, rgba(167,139,250,.1), transparent 60%),
-      linear-gradient(180deg, #050810 0%, #0a0f1e 100%);
-    background-attachment:fixed;
-    position:relative;
-    overflow-x:hidden;
+      radial-gradient(ellipse 800px 500px at 15% 5%, rgba(110,231,183,.08), transparent 60%),
+      radial-gradient(ellipse 900px 600px at 85% 95%, rgba(125,211,252,.08), transparent 60%),
+      linear-gradient(180deg,var(--bg-deep) 0%,var(--bg-mid) 100%);
   }
-  body::before,body::after{
-    content:'';
-    position:fixed;
-    border-radius:50%;
-    filter:blur(80px);
-    pointer-events:none;
-    z-index:0;
-    opacity:.4;
-    animation:float 20s ease-in-out infinite;
-  }
-  body::before{width:500px;height:500px;background:radial-gradient(circle, rgba(34,211,238,.35), transparent 70%);top:-150px;left:-100px}
-  body::after{width:600px;height:600px;background:radial-gradient(circle, rgba(167,139,250,.3), transparent 70%);bottom:-200px;right:-150px;animation-delay:-10s}
-  @keyframes float{0%,100%{transform:translate(0,0) scale(1)}50%{transform:translate(30px,-30px) scale(1.1)}}
+  header{max-width:1000px;margin:0 auto 20px;text-align:center}
+  h1{margin:0 0 6px;font-family:'Space Grotesk',sans-serif;font-size:26px;font-weight:700;letter-spacing:-.02em}
+  h1 .accent{background:linear-gradient(135deg,var(--accent1),var(--accent2));-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+  .sub{margin:0;color:var(--text-secondary);font-size:13px}
+  .badge-sync{display:inline-flex;align-items:center;gap:6px;padding:4px 12px;border-radius:20px;font-size:10.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;background:rgba(20,43,36,.6);border:1px solid rgba(134,239,172,.3);color:#86efac;margin-top:10px}
+  .badge-sync::before{content:'';width:6px;height:6px;border-radius:50%;background:#86efac;box-shadow:0 0 6px #86efac}
 
-  header{max-width:1120px;margin:0 auto 22px;text-align:center;position:relative;z-index:2}
-  h1{margin:0 0 8px;font-family:'Space Grotesk',sans-serif;font-size:clamp(22px,3.6vw,34px);font-weight:700;letter-spacing:-.03em;line-height:1.15}
-  h1 .accent{background:linear-gradient(135deg,var(--cyan) 0%,var(--violet) 100%);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
-  h1 .sep{color:var(--text-muted);font-weight:400;margin:0 10px}
-  .sub{margin:0;color:var(--text-secondary);font-size:14px}
+  .tabs{max-width:1000px;margin:0 auto 20px;display:flex;gap:4px;padding:5px;background:var(--bg-card);border:1px solid var(--border-soft);border-radius:15px;backdrop-filter:blur(20px)}
+  .tab-btn{flex:1;padding:11px 14px;background:transparent;border:none;border-radius:11px;color:var(--text-secondary);font-family:inherit;font-size:13px;font-weight:600;cursor:pointer;transition:all .25s}
+  .tab-btn.active{background:linear-gradient(135deg,rgba(110,231,183,.18),rgba(125,211,252,.18));color:var(--text-primary);box-shadow:0 0 0 1px rgba(110,231,183,.25)}
 
-  .sync-indicator{
-    display:inline-flex;align-items:center;gap:7px;padding:4px 12px;border-radius:20px;
-    font-size:11px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;
-    background:rgba(10,18,32,.5);border:1px solid var(--border-soft);margin-top:10px;
-    transition:all .3s var(--ease);
-  }
-  .sync-dot{width:7px;height:7px;border-radius:50%;background:#64748b;transition:all .3s var(--ease)}
-  .sync-indicator.local{color:#fbbf24;border-color:rgba(251,191,36,.3)}
-  .sync-indicator.local .sync-dot{background:#fbbf24;box-shadow:0 0 8px #fbbf24}
-  .sync-indicator.synced{color:#6ee7b7;border-color:rgba(52,211,153,.3)}
-  .sync-indicator.synced .sync-dot{background:#34d399;box-shadow:0 0 8px #34d399}
-  .sync-indicator.error{color:#fda4af;border-color:rgba(251,113,133,.3)}
-  .sync-indicator.error .sync-dot{background:#fb7185;box-shadow:0 0 8px #fb7185}
-  .sync-indicator.loading{color:#7dd3fc;border-color:rgba(34,211,238,.3)}
-  .sync-indicator.loading .sync-dot{background:#22d3ee;box-shadow:0 0 8px #22d3ee;animation:pulse 1.4s ease-in-out infinite}
-  @keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+  .section{max-width:1000px;margin:0 auto 20px}
+  .section-title{font-size:11px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--text-muted);margin-bottom:10px}
 
-  .tabs{max-width:1120px;margin:0 auto 22px;display:flex;gap:4px;padding:5px;background:var(--bg-card);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border:1px solid var(--border-soft);border-radius:15px;position:relative;z-index:2}
-  .tab-btn{flex:1;padding:12px 16px;background:transparent;border:none;border-radius:11px;color:var(--text-secondary);font-family:inherit;font-size:14px;font-weight:600;cursor:pointer;transition:all .25s var(--ease)}
-  .tab-btn:hover{color:var(--text-primary);background:rgba(148,163,184,.06)}
-  .tab-btn.active{background:linear-gradient(135deg,rgba(34,211,238,.18),rgba(167,139,250,.18));color:var(--text-primary);box-shadow:inset 0 1px 0 rgba(255,255,255,.06),0 0 0 1px rgba(34,211,238,.25),0 4px 16px rgba(34,211,238,.12)}
-
-  .tab-panel{max-width:1120px;margin:0 auto;position:relative;z-index:2}
-  .tab-panel.hidden{display:none}
-  .tab-panel:not(.hidden){animation:fadeSlide .35s var(--ease)}
-  @keyframes fadeSlide{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
-
-  .view-grid{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:26px;align-items:start}
-  @media(max-width:920px){.view-grid{grid-template-columns:1fr}}
-
-  .left{display:flex;flex-direction:column;gap:16px;min-width:0}
-
-  .status-bar{display:flex;gap:6px;padding:14px 18px;background:var(--bg-card);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border:1px solid var(--border-soft);border-radius:var(--radius-md);flex-wrap:wrap;align-items:center;justify-content:center;max-width:700px;margin:0 auto;width:100%}
-  .status-item{display:flex;flex-direction:column;gap:3px;padding:0 16px;border-right:1px solid var(--border-soft);min-width:0}
+  .status-bar{display:flex;gap:6px;padding:12px 16px;background:var(--bg-card);border:1px solid var(--border-soft);border-radius:var(--radius-md);backdrop-filter:blur(20px);flex-wrap:wrap;align-items:center;justify-content:center}
+  .status-item{display:flex;flex-direction:column;gap:2px;padding:0 14px;border-right:1px solid var(--border-soft)}
   .status-item:last-child{border-right:none}
-  .status-item.badge-item{flex-direction:row;align-items:center;padding:0 16px}
-  .status-lbl{font-size:9.5px;text-transform:uppercase;letter-spacing:.14em;color:var(--text-muted);font-weight:700}
-  .status-val{font-family:'Space Grotesk',sans-serif;font-size:16px;font-weight:700;color:var(--text-primary);letter-spacing:-.01em;white-space:nowrap}
+  .status-lbl{font-size:9px;text-transform:uppercase;letter-spacing:.14em;color:var(--text-muted);font-weight:700}
+  .status-val{font-family:'Space Grotesk',sans-serif;font-size:15px;font-weight:700;color:var(--text-primary);white-space:nowrap}
+  .badge{padding:4px 11px;border-radius:20px;font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;border:1px solid transparent;white-space:nowrap}
+  .badge.work{background:rgba(134,239,172,.15);color:#86efac;border-color:rgba(134,239,172,.3)}
+  .badge.rest{background:rgba(253,230,138,.15);color:#fde68a;border-color:rgba(253,230,138,.3)}
+  .badge.offset{background:rgba(125,211,252,.15);color:#7dd3fc;border-color:rgba(125,211,252,.3)}
 
-  .badge{padding:5px 12px;border-radius:20px;font-size:10.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;backdrop-filter:blur(10px);border:1px solid transparent;transition:all .3s var(--ease);white-space:nowrap}
-  .badge.work{background:rgba(52,211,153,.15);color:#6ee7b7;border-color:rgba(52,211,153,.3)}
-  .badge.rest{background:rgba(251,191,36,.15);color:#fcd34d;border-color:rgba(251,191,36,.3)}
-  .badge.offset{background:rgba(167,139,250,.15);color:#c4b5fd;border-color:rgba(167,139,250,.3)}
-  .badge.hidden{display:none}
+  .pipeline{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px}
+  .stream-card{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 16px;border-radius:11px;background:rgba(20,43,36,.5);border:1px solid var(--border-soft);position:relative;overflow:hidden}
+  .stream-card::before{content:'';position:absolute;left:0;top:10px;bottom:10px;width:3px;border-radius:0 2px 2px 0;background:var(--stream-color,#6b8278)}
+  .stream-card.occupied{background:linear-gradient(135deg,rgba(var(--stream-rgb,107,130,120),.14),rgba(var(--stream-rgb,107,130,120),.04));border-color:rgba(var(--stream-rgb,107,130,120),.35)}
+  .stream-card.occupied::before{box-shadow:0 0 8px var(--stream-color)}
+  .stream-card.pinned{border-color:rgba(253,230,138,.5)}
+  .sc-num{font-family:'Space Grotesk',sans-serif;font-size:22px;font-weight:700;color:#4a6156;line-height:1}
+  .stream-card.occupied .sc-num{color:var(--stream-color)}
+  .sc-name{font-size:12.5px;font-weight:600;color:#4a6156;text-align:right;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .stream-card.occupied .sc-name{color:var(--text-primary)}
 
-  .pipeline{display:flex;gap:44px;justify-content:center;align-items:flex-start;padding:16px 20px;max-width:700px;margin:0 auto;width:100%}
-  .pipeline-col{display:flex;flex-direction:column;gap:10px;position:relative}
-  .pipeline-right{padding-top:32px}
+  .schedule-container{background:var(--bg-card);border:1px solid var(--border-soft);border-radius:var(--radius-lg);padding:14px;overflow:hidden;backdrop-filter:blur(20px)}
+  .schedule-grid{display:grid;grid-template-columns:130px repeat(7,minmax(50px,1fr));gap:1px;min-width:520px}
+  .sch-header-cell{padding:6px 2px;text-align:center;font-size:9px;font-weight:700;color:var(--text-muted);text-transform:uppercase;border-bottom:1px solid var(--border-soft);background:rgba(20,43,36,.4);display:flex;flex-direction:column;gap:2px}
+  .sch-header-cell .date-num{font-size:11px;color:var(--text-primary);font-weight:700;font-family:'Space Grotesk',sans-serif}
+  .sch-header-cell.weekend{background:rgba(253,164,175,.08);color:#fda4af}
+  .sch-header-cell.weekend .date-num{color:#fda4af}
+  .sch-name-cell{padding:6px 8px;font-size:11.5px;font-weight:600;background:rgba(13,31,26,.95);border-right:1px solid var(--border-soft);border-bottom:1px solid var(--border-soft)}
+  .sch-cell{border-bottom:1px solid var(--border-soft);display:flex;align-items:center;justify-content:center;padding:0}
+  .sch-cell.work-8{background:rgba(134,239,172,.12)}
+  .sch-cell.work-11{background:rgba(253,230,138,.12)}
+  .sch-cell.rest{background:rgba(148,163,184,.06)}
+  .sch-cell.vacation{background:rgba(147,197,253,.15)}
+  .sch-cell.sick{background:rgba(196,181,253,.15)}
+  .sch-val{font-size:10.5px;font-weight:700;padding:8px 0;width:100%;text-align:center}
+  .sch-cell.work-8 .sch-val{color:#86efac}
+  .sch-cell.work-11 .sch-val{color:#fde68a}
+  .sch-cell.rest .sch-val{color:#9fb8ad}
+  .sch-cell.vacation .sch-val{color:#93c5fd}
+  .sch-cell.sick .sch-val{color:#c4b5fd}
 
-  .stream-card{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:14px 18px;min-width:180px;min-height:60px;border-radius:11px;background:rgba(10,18,32,0.5);border:1px solid rgba(148,163,184,0.14);position:relative;transition:all .35s var(--ease);overflow:hidden}
-  .stream-card::before{content:'';position:absolute;left:0;top:10px;bottom:10px;width:3px;border-radius:0 2px 2px 0;background:rgba(148,163,184,0.2);transition:all .35s var(--ease)}
-  .stream-card.occupied::before{background:var(--stream-color);box-shadow:0 0 10px var(--stream-color)}
-  .stream-card.occupied{background:linear-gradient(135deg, rgba(var(--stream-rgb),.14), rgba(var(--stream-rgb),.04));border-color:rgba(var(--stream-rgb),.35);box-shadow:0 0 16px rgba(var(--stream-rgb),.1)}
-  .stream-card.conflict{border-color:rgba(251,113,133,.5);box-shadow:0 0 16px rgba(251,113,133,.25)}
-  .stream-card.pinned{border-color:rgba(251,191,36,.5);box-shadow:0 0 16px rgba(251,191,36,.2)}
-  .stream-card.pinned::after{content:'';position:absolute;right:0;top:10px;bottom:10px;width:2px;border-radius:2px 0 0 2px;background:rgba(251,191,36,.6);box-shadow:0 0 8px rgba(251,191,36,.5)}
-  .sc-num{font-family:'Space Grotesk',sans-serif;font-size:24px;font-weight:700;color:#475569;letter-spacing:-.02em;line-height:1;flex-shrink:0}
-  .stream-card.occupied .sc-num{color:var(--stream-color);text-shadow:0 0 12px rgba(var(--stream-rgb),.4)}
-  .sc-name{font-size:13px;font-weight:600;color:#475569;text-align:right;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:flex;align-items:center;justify-content:flex-end;gap:5px}
-  .stream-card.occupied .sc-name{color:#e2e8f0}
-  .stream-card.pair .sc-num{font-size:20px;letter-spacing:-.03em}
+  .btn-row{display:flex;gap:10px;flex-wrap:wrap}
+  button{padding:11px 20px;font-size:13px;font-weight:600;font-family:inherit;color:var(--text-primary);background:var(--bg-input);border:1px solid var(--border-soft);border-radius:var(--radius-sm);cursor:pointer;transition:all .2s}
+  button:hover{background:rgba(110,231,183,.08);border-color:rgba(110,231,183,.3)}
+  .btn-primary{background:linear-gradient(135deg,var(--accent1),var(--accent2));border:none;color:#0d1f1a;font-weight:700;box-shadow:0 0 20px rgba(110,231,183,.25)}
+  .btn-primary:hover{transform:translateY(-1px);box-shadow:0 0 28px rgba(110,231,183,.4)}
+  .btn-secondary{background:rgba(253,164,175,.06);border-color:rgba(253,164,175,.25);color:#fda4af}
 
-  .lock-icon{display:inline-flex;align-items:center;justify-content:center;width:13px;height:13px;color:#fbbf24;filter:drop-shadow(0 0 4px rgba(251,191,36,.6));flex-shrink:0}
-  .lock-icon svg{width:100%;height:100%;display:block}
+  .modal-backdrop{position:fixed;inset:0;background:rgba(0,0,0,.65);backdrop-filter:blur(6px);display:none;place-items:center;z-index:2000;padding:20px}
+  .modal-backdrop.show{display:grid}
+  .modal-box{background:linear-gradient(180deg,var(--bg-mid),var(--bg-deep));border:1px solid var(--border-soft);border-radius:var(--radius-lg);padding:22px;max-width:400px;width:100%;box-shadow:0 20px 60px rgba(0,0,0,.6)}
+  .modal-title{margin:0 0 10px;font-family:'Space Grotesk',sans-serif;font-size:16px;font-weight:700}
+  .modal-text{margin:0 0 18px;font-size:13px;line-height:1.55;color:var(--text-secondary)}
+  .modal-text strong{color:var(--accent1)}
+  .modal-actions{display:flex;gap:8px;justify-content:flex-end}
 
-  .week-strip{display:grid;grid-template-columns:repeat(9,1fr);gap:6px;max-width:700px;margin:0 auto;width:100%}
-  .day-cell{padding:9px 3px;border-radius:11px;text-align:center;cursor:pointer;transition:all .2s var(--ease);border:1.5px solid transparent;user-select:none;backdrop-filter:blur(10px)}
-  .day-cell:hover{transform:translateY(-2px);filter:brightness(1.15)}
-  .day-cell .wd{font-size:9.5px;color:var(--text-muted);text-transform:uppercase;letter-spacing:.08em;font-weight:700}
-  .day-cell .dn{font-family:'Space Grotesk',sans-serif;font-size:17px;font-weight:700;margin-top:3px;line-height:1}
-  .day-cell.work{background:linear-gradient(180deg,rgba(52,211,153,.1),rgba(52,211,153,.04));border-color:rgba(52,211,153,.2)}
-  .day-cell.work .dn{color:#6ee7b7}
-  .day-cell.rest{background:linear-gradient(180deg,rgba(251,191,36,.1),rgba(251,191,36,.04));border-color:rgba(251,191,36,.2)}
-  .day-cell.rest .dn{color:#fcd34d}
-  .day-cell.today{border-color:rgba(34,211,238,.5)}
-  .day-cell.current{box-shadow:0 0 0 2px var(--cyan),0 0 24px rgba(34,211,238,.45);transform:translateY(-2px)}
-  @media(max-width:500px){.day-cell{padding:7px 1px}.day-cell .wd{font-size:8.5px}.day-cell .dn{font-size:15px}}
-
-  .panel{background:var(--bg-card);backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);border:1px solid var(--border-soft);border-radius:var(--radius-lg);padding:20px;box-shadow:inset 0 1px 0 rgba(255,255,255,.04),0 20px 40px -20px rgba(0,0,0,.5)}
-
-  .controls{display:flex;gap:8px;margin-bottom:14px}
-  button{padding:11px 16px;font-size:13px;font-weight:600;font-family:inherit;color:var(--text-primary);background:var(--bg-input);border:1px solid var(--border-soft);border-radius:var(--radius-sm);cursor:pointer;transition:all .2s var(--ease)}
-  .controls button{flex:1}
-  button:hover:not(:disabled){background:rgba(34,211,238,.08);border-color:rgba(34,211,238,.3);transform:translateY(-1px)}
-  button:active:not(:disabled){transform:translateY(0) scale(.98)}
-  button:disabled{opacity:.35;cursor:not-allowed}
-
-  .rp-status{margin-bottom:14px;padding:12px 14px;background:rgba(10,18,32,0.4);border:1px solid var(--border-soft);border-radius:11px}
-  .rp-date{font-family:'Space Grotesk',sans-serif;font-size:14px;font-weight:700;color:var(--text-primary);margin-bottom:8px;letter-spacing:-.01em}
-  .rp-badges{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
-
-  .stream-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px}
-
-  .stream-row{display:grid;grid-template-columns:70px 1fr 30px;align-items:center;gap:10px;padding:9px 11px;border-radius:9px;border:1px solid transparent;background:rgba(10,18,32,0.25);transition:all .18s var(--ease);position:relative}
-  .stream-row:hover{background:rgba(10,18,32,0.55);border-color:var(--border-soft)}
-  .stream-row.editing{background:rgba(34,211,238,.06);border-color:rgba(34,211,238,.3)}
-  .stream-row.pinned{background:rgba(251,191,36,.04);border-color:rgba(251,191,36,.15)}
-  .sr-num{font-family:'Space Grotesk',sans-serif;font-size:15px;font-weight:700;color:#94a3b8;text-align:center;padding:5px 8px;border-radius:6px;background:rgba(148,163,184,0.08);letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .sr-num.pair{font-size:13px;letter-spacing:-.03em}
-  .sr-emp{font-size:13.5px;font-weight:600;color:var(--text-primary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left;display:flex;align-items:center;gap:5px}
-  .sr-emp.empty{color:var(--text-muted);font-style:italic;font-weight:500}
-  .sr-emp .lock-icon{width:12px;height:12px}
-  .sr-edit{width:30px;height:30px;padding:0;display:grid;place-items:center;background:transparent;border:1px solid transparent;border-radius:6px;color:var(--text-muted);cursor:pointer;font-size:13px;opacity:0;transition:all .2s var(--ease)}
-  .stream-row:hover .sr-edit{opacity:1}
-  .sr-edit:hover{background:rgba(34,211,238,.1);color:var(--cyan);border-color:rgba(34,211,238,.3)}
-  .sr-inline-select{width:100%;background:var(--bg-input);border:1px solid var(--cyan);border-radius:6px;padding:5px 8px;color:var(--text-primary);font-size:12.5px;font-family:inherit;outline:none;box-shadow:0 0 0 3px rgba(34,211,238,.15)}
-
-  .note{margin-top:16px;padding-top:14px;border-top:1px solid var(--border-soft);font-size:11.5px;line-height:1.6;color:var(--text-muted)}
-  .note b{color:#cbd5e1;font-weight:600}
-  .config-summary{background:rgba(10,18,32,.5);border:1px solid var(--border-soft);border-radius:var(--radius-sm);padding:11px 13px;font-size:12px;line-height:1.65;color:#cbd5e1;margin-bottom:12px}
-  .config-summary span{color:var(--cyan);font-weight:600}
-  .config-summary b{color:var(--text-muted);font-weight:500}
-
-  .warn-banner{max-width:700px;margin:0 auto 16px;padding:11px 16px;border-radius:var(--radius-md);background:rgba(251,191,36,.1);border:1px solid rgba(251,191,36,.3);color:#fcd34d;font-size:13px;font-weight:500;line-height:1.5}
-  .warn-banner.hidden{display:none}
-  .warn-banner.settings-warn{max-width:none;margin:0 0 18px}
-
-  .settings-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:18px;align-items:start}
-  .settings-card{background:var(--bg-card);backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);border:1px solid var(--border-soft);border-radius:var(--radius-lg);padding:22px;box-shadow:inset 0 1px 0 rgba(255,255,255,.04),0 20px 40px -20px rgba(0,0,0,.5)}
-  .settings-card.full-width{grid-column:1/-1}
-  .settings-card h2{margin:0 0 18px;font-family:'Space Grotesk',sans-serif;font-size:15px;font-weight:600;color:var(--text-primary);display:flex;align-items:center;gap:10px}
-  .settings-card h2::before{content:'';width:3px;height:16px;border-radius:2px;background:linear-gradient(180deg,var(--cyan),var(--violet))}
-  .count{background:rgba(34,211,238,.1);color:var(--cyan);border:1px solid rgba(34,211,238,.25);border-radius:20px;padding:2px 10px;font-size:11.5px;font-weight:700;margin-left:auto}
-
-  .field{display:flex;flex-direction:column;gap:7px;margin-bottom:18px}
-  .field:last-child{margin-bottom:0}
-  .field-label{font-size:12.5px;color:#cbd5e1;font-weight:600}
-  .field-hint{font-size:11.5px;color:var(--text-muted);line-height:1.5}
-  .field-hint code{background:rgba(34,211,238,.08);border:1px solid rgba(34,211,238,.2);border-radius:5px;padding:1px 6px;font-size:11px;color:#67e8f9}
-
-  input[type=text],input[type=number],input[type=date],select{background:var(--bg-input);border:1px solid var(--border-soft);border-radius:var(--radius-sm);color:var(--text-primary);font-family:inherit;font-size:13.5px;padding:10px 12px;transition:all .2s var(--ease);width:100%}
-  input[type=text]:focus,input[type=number]:focus,input[type=date]:focus,select:focus{outline:none;border-color:rgba(34,211,238,.5);background:#0d1726;box-shadow:0 0 0 3px rgba(34,211,238,.1)}
-  input[type=color]{width:42px;height:40px;padding:0;border:1px solid var(--border-soft);border-radius:var(--radius-sm);background:var(--bg-input);cursor:pointer}
-  input[type=color]::-webkit-color-swatch-wrapper{padding:3px}
-  input[type=color]::-webkit-color-swatch{border:none;border-radius:6px}
-  input[type=color]::-moz-color-swatch{border:none;border-radius:6px}
-
-  .preset-row{display:flex;gap:6px;flex-wrap:wrap;margin-top:4px}
-  .preset-row button{padding:6px 14px;font-size:12px;background:rgba(34,211,238,.06);border:1px solid rgba(34,211,238,.2);color:#a5f3fc;border-radius:20px;font-weight:600}
-  .preset-row button:hover{background:rgba(34,211,238,.15);border-color:rgba(34,211,238,.4);color:#67e8f9}
-
-  .pattern-preview{margin-top:8px}
-  .pat-dots{display:flex;gap:3px;flex-wrap:wrap;margin-bottom:7px}
-  .pat-dot{width:24px;height:24px;border-radius:6px;display:grid;place-items:center;font-size:10px;font-weight:700;font-family:'Space Grotesk',sans-serif}
-  .pat-dot.work{background:rgba(52,211,153,.2);color:#6ee7b7;border:1px solid rgba(52,211,153,.35)}
-  .pat-dot.rest{background:rgba(251,191,36,.15);color:#fcd34d;border:1px solid rgba(251,191,36,.3)}
-  .pat-info{font-size:11.5px;color:var(--text-muted)}
-  .pat-info .err{color:var(--rose)}
-
-  .ring-preview{margin-top:8px;display:flex;flex-wrap:wrap;gap:4px}
-  .ring-chip{background:rgba(167,139,250,.1);border:1px solid rgba(167,139,250,.25);border-radius:7px;padding:3px 9px;font-size:11.5px;color:#c4b5fd;font-variant-numeric:tabular-nums;font-family:'Space Grotesk',sans-serif;font-weight:600}
-  .ring-info{font-size:11.5px;color:var(--text-muted);margin-top:6px;width:100%}
-  .ring-info .err{color:var(--rose)}
-
-  .employees-editor{display:flex;flex-direction:column;gap:6px;max-height:420px;overflow-y:auto;padding-right:4px}
-  .employees-editor::-webkit-scrollbar{width:6px}
-  .employees-editor::-webkit-scrollbar-thumb{background:rgba(148,163,184,.2);border-radius:3px}
-
-  .emp-row{display:grid;grid-template-columns:42px 1fr 200px 76px;gap:8px;align-items:center;padding:6px 8px;border-radius:var(--radius-sm);background:rgba(10,18,32,.4);border:1px solid transparent;transition:all .2s var(--ease)}
-  .emp-row:hover{border-color:var(--border-soft);background:rgba(10,18,32,.6)}
-  .emp-row.broken{border-color:rgba(251,191,36,.4);background:rgba(251,191,36,.05)}
-  .emp-row.locked{border-color:rgba(251,191,36,.25);background:rgba(251,191,36,.04)}
-  .emp-row input[type=text]{width:100%}
-  .emp-row select{width:100%}
-  .emp-row select option[disabled]{color:#fbbf24}
-
-  .emp-actions{display:flex;gap:4px;align-items:center;justify-content:flex-end}
-
-  .emp-lock{width:36px;height:36px;padding:0;display:grid;place-items:center;color:var(--text-muted);background:transparent;border:1px solid transparent;border-radius:var(--radius-sm);cursor:pointer;transition:all .2s var(--ease);flex-shrink:0}
-  .emp-lock svg{width:15px;height:15px;display:block}
-  .emp-lock:hover{background:rgba(251,191,36,.1);color:#fbbf24;border-color:rgba(251,191,36,.3)}
-  .emp-lock.active{color:#fbbf24;background:rgba(251,191,36,.12);border-color:rgba(251,191,36,.4);box-shadow:0 0 10px rgba(251,191,36,.2)}
-
-  .emp-remove{width:36px;height:36px;padding:0;display:grid;place-items:center;color:var(--text-muted);font-size:16px;background:transparent;border:1px solid transparent;border-radius:var(--radius-sm);cursor:pointer;transition:all .2s var(--ease);flex-shrink:0}
-  .emp-remove:hover{background:rgba(251,113,133,.1);color:#fda4af;border-color:rgba(251,113,133,.3)}
-
-  .btn-add{margin-top:12px;padding:10px 16px;font-size:13px;width:100%;background:rgba(34,211,238,.05);border:1px dashed rgba(34,211,238,.35);color:#67e8f9;border-radius:var(--radius-sm);font-weight:600}
-  .btn-add:hover:not(:disabled){background:rgba(34,211,238,.12);border-color:var(--cyan);color:var(--cyan)}
-
-  .save-bar{display:flex;align-items:center;justify-content:flex-end;gap:10px;flex-wrap:wrap}
-  .save-bar .spacer{flex:1}
-  .btn-primary{background:linear-gradient(135deg,var(--cyan) 0%,var(--violet) 100%);border:none;color:#04121f;padding:12px 26px;font-size:14px;font-weight:700;box-shadow:0 0 24px rgba(34,211,238,.35),inset 0 1px 0 rgba(255,255,255,.3)}
-  .btn-primary:hover:not(:disabled){box-shadow:0 0 36px rgba(34,211,238,.55),0 0 60px rgba(167,139,250,.3);transform:translateY(-1px)}
-  .btn-secondary{background:rgba(251,113,133,.06);border:1px solid rgba(251,113,133,.25);color:#fda4af;padding:12px 20px;font-size:13px}
-  .btn-secondary:hover:not(:disabled){background:rgba(251,113,133,.15);border-color:rgba(251,113,133,.5);color:#fb7185}
-
-  @media(max-width:600px){
-    .emp-row{grid-template-columns:42px 1fr 76px;gap:6px}
-    .emp-row select{grid-column:1/-1;grid-row:2}
-    .emp-actions{grid-column:3;grid-row:1}
-  }
-
-  .toast-container{position:fixed;top:24px;right:24px;z-index:1000;display:flex;flex-direction:column;gap:10px;pointer-events:none}
-  .toast{padding:13px 20px;border-radius:12px;background:rgba(15,23,42,.95);backdrop-filter:blur(20px);border:1px solid var(--border-soft);color:var(--text-primary);font-size:13.5px;font-weight:600;box-shadow:0 20px 40px -10px rgba(0,0,0,.6);opacity:0;transform:translateX(120%);transition:all .35s var(--ease-spring);pointer-events:auto;max-width:340px;display:flex;align-items:center;gap:10px}
-  .toast::before{content:'';width:4px;height:20px;border-radius:2px;flex-shrink:0}
-  .toast.ok{border-color:rgba(52,211,153,.4)}
-  .toast.ok::before{background:var(--emerald)}
-  .toast.error{border-color:rgba(251,113,133,.4)}
-  .toast.error::before{background:var(--rose)}
-  .toast.info{border-color:rgba(34,211,238,.4)}
-  .toast.info::before{background:var(--cyan)}
-  .toast.show{opacity:1;transform:translateX(0)}
-
-  @media(max-width:500px){.toast-container{top:16px;right:12px;left:12px}.toast{max-width:none}}
-
-  @media(max-width:640px){
-    .pipeline{gap:22px;padding:10px 8px}
-    .pipeline-right{padding-top:26px}
-    .stream-card{min-width:135px;padding:10px 14px;min-height:52px;gap:8px}
-    .sc-num{font-size:20px}
-    .stream-card.pair .sc-num{font-size:16px}
-    .sc-name{font-size:11.5px}
-  }
-  @media(max-width:400px){
-    .pipeline{gap:14px}
-    .stream-card{min-width:115px;padding:6px 10px}
-    .sc-num{font-size:16px}
-    .sc-name{font-size:10.5px}
-  }
+  .toast{position:fixed;top:20px;right:20px;padding:12px 18px;background:rgba(20,43,36,.95);border:1px solid rgba(134,239,172,.4);border-radius:11px;font-size:13px;font-weight:600;color:var(--text-primary);transform:translateX(150%);transition:transform .3s;z-index:3000}
+  .toast.show{transform:translateX(0)}
 </style>
 </head>
 <body>
 
 <header>
-  <h1>Ротация ручьёв <span class="sep">·</span> <span class="accent">график 2/2</span></h1>
-  <p class="sub">2 дня работы / 2 дня отдыха. Ротация меняется только в рабочие дни.</p>
-  <div class="sync-indicator loading" id="syncIndicator">
-    <span class="sync-dot"></span>
-    <span id="syncLabel">Подключение...</span>
-  </div>
+  <h1>Ротация ручьёв · <span class="accent">график 2/2</span></h1>
+  <p class="sub">Вариант 3 — Лесная мята</p>
+  <div class="badge-sync">Синхронизировано</div>
 </header>
 
 <nav class="tabs">
-  <button class="tab-btn active" data-tab="view">📊 Просмотр</button>
-  <button class="tab-btn" data-tab="settings">⚙️ Настройки</button>
+  <button class="tab-btn active">📊 Просмотр</button>
+  <button class="tab-btn">📅 График выходов</button>
+  <button class="tab-btn">⚙️ Настройки</button>
 </nav>
 
-<main>
-  <section id="tab-view" class="tab-panel">
-    <div class="warn-banner hidden" id="futureWarn">
-      ⚠️ Дата начала графика находится в будущем — сегодня показываются стартовые позиции.
+<div class="section">
+  <div class="status-bar">
+    <div class="status-item"><span class="status-lbl">Позиция</span><span class="status-val">5 / 11</span></div>
+    <div class="status-item"><span class="status-lbl">Смена</span><span class="status-val">№24</span></div>
+    <div class="status-item"><span class="status-lbl">Дата</span><span class="status-val">12 дек 2026</span></div>
+    <div class="status-item"><span class="badge work">Рабочий день</span></div>
+    <div class="status-item"><span class="badge offset">+2 дня</span></div>
+  </div>
+</div>
+
+<div class="section">
+  <div class="section-title">Ручьи</div>
+  <div class="pipeline">
+    <div class="stream-card occupied" style="--stream-color:#f87171;--stream-rgb:248,113,113"><span class="sc-num">1</span><span class="sc-name">Алексей</span></div>
+    <div class="stream-card occupied" style="--stream-color:#fb923c;--stream-rgb:251,146,60"><span class="sc-num">3</span><span class="sc-name">Мария</span></div>
+    <div class="stream-card"><span class="sc-num">4</span><span class="sc-name">—</span></div>
+    <div class="stream-card occupied pinned" style="--stream-color:#fde68a;--stream-rgb:253,230,138"><span class="sc-num">5</span><span class="sc-name">Ольга 🔒</span></div>
+    <div class="stream-card occupied" style="--stream-color:#34d399;--stream-rgb:52,211,153"><span class="sc-num">6</span><span class="sc-name">Сергей</span></div>
+    <div class="stream-card occupied" style="--stream-color:#22d3ee;--stream-rgb:34,211,238"><span class="sc-num">8</span><span class="sc-name">Павел</span></div>
+    <div class="stream-card occupied" style="--stream-color:#a78bfa;--stream-rgb:167,139,250"><span class="sc-num">13–14</span><span class="sc-name">Николай</span></div>
+  </div>
+</div>
+
+<div class="section">
+  <div class="section-title">График выходов (неделя)</div>
+  <div class="schedule-container">
+    <div class="schedule-grid">
+      <div class="sch-name-cell">Сотрудник</div>
+      <div class="sch-header-cell"><span>Пн</span><span class="date-num">08</span></div>
+      <div class="sch-header-cell"><span>Вт</span><span class="date-num">09</span></div>
+      <div class="sch-header-cell"><span>Ср</span><span class="date-num">10</span></div>
+      <div class="sch-header-cell"><span>Чт</span><span class="date-num">11</span></div>
+      <div class="sch-header-cell"><span>Пт</span><span class="date-num">12</span></div>
+      <div class="sch-header-cell weekend"><span>Сб</span><span class="date-num">13</span></div>
+      <div class="sch-header-cell weekend"><span>Вс</span><span class="date-num">14</span></div>
+
+      <div class="sch-name-cell">Алексей</div>
+      <div class="sch-cell work-11"><div class="sch-val">11</div></div>
+      <div class="sch-cell work-11"><div class="sch-val">11</div></div>
+      <div class="sch-cell work-8"><div class="sch-val">8</div></div>
+      <div class="sch-cell work-8"><div class="sch-val">8</div></div>
+      <div class="sch-cell rest"><div class="sch-val">Вых</div></div>
+      <div class="sch-cell rest"><div class="sch-val">Вых</div></div>
+      <div class="sch-cell work-11"><div class="sch-val">11</div></div>
+
+      <div class="sch-name-cell">Мария</div>
+      <div class="sch-cell work-8"><div class="sch-val">8</div></div>
+      <div class="sch-cell work-8"><div class="sch-val">8</div></div>
+      <div class="sch-cell work-11"><div class="sch-val">11</div></div>
+      <div class="sch-cell work-11"><div class="sch-val">11</div></div>
+      <div class="sch-cell rest"><div class="sch-val">Вых</div></div>
+      <div class="sch-cell vacation"><div class="sch-val">Отп</div></div>
+      <div class="sch-cell vacation"><div class="sch-val">Отп</div></div>
+
+      <div class="sch-name-cell">Дмитрий</div>
+      <div class="sch-cell rest"><div class="sch-val">Вых</div></div>
+      <div class="sch-cell rest"><div class="sch-val">Вых</div></div>
+      <div class="sch-cell work-11"><div class="sch-val">11</div></div>
+      <div class="sch-cell work-11"><div class="sch-val">11</div></div>
+      <div class="sch-cell work-8"><div class="sch-val">8</div></div>
+      <div class="sch-cell sick"><div class="sch-val">Бол</div></div>
+      <div class="sch-cell sick"><div class="sch-val">Бол</div></div>
+
+      <div class="sch-name-cell">Ольга</div>
+      <div class="sch-cell work-8"><div class="sch-val">8</div></div>
+      <div class="sch-cell work-8"><div class="sch-val">8</div></div>
+      <div class="sch-cell rest"><div class="sch-val">Вых</div></div>
+      <div class="sch-cell rest"><div class="sch-val">Вых</div></div>
+      <div class="sch-cell work-11"><div class="sch-val">11</div></div>
+      <div class="sch-cell work-11"><div class="sch-val">11</div></div>
+      <div class="sch-cell work-8"><div class="sch-val">8</div></div>
     </div>
-    <div class="view-grid">
-      <div class="left">
-        <div class="status-bar">
-          <div class="status-item">
-            <span class="status-lbl">Позиция</span>
-            <span class="status-val" id="statusPos">1 / 11</span>
-          </div>
-          <div class="status-item">
-            <span class="status-lbl">Смена</span>
-            <span class="status-val" id="statusShift">№1</span>
-          </div>
-          <div class="status-item">
-            <span class="status-lbl">Дата</span>
-            <span class="status-val" id="statusDate">—</span>
-          </div>
-          <div class="status-item badge-item">
-            <span class="badge" id="statusDayType">—</span>
-          </div>
-          <div class="status-item badge-item" id="statusOffsetWrap" style="display:none">
-            <span class="badge offset" id="statusOffset">+1 день</span>
-          </div>
-        </div>
+  </div>
+</div>
 
-        <div class="pipeline">
-          <div class="pipeline-col pipeline-left" id="pipelineLeft"></div>
-          <div class="pipeline-col pipeline-right" id="pipelineRight"></div>
-        </div>
+<div class="section">
+  <div class="section-title">Кнопки и элементы</div>
+  <div class="btn-row">
+    <button class="btn-primary" onclick="openModal()">Сохранить и применить</button>
+    <button>Обычная кнопка</button>
+    <button class="btn-secondary" onclick="showToast()">Показать тост</button>
+  </div>
+</div>
 
-        <div class="week-strip" id="weekStrip"></div>
-      </div>
-
-      <aside class="panel">
-        <div class="controls">
-          <button id="prev" title="Предыдущий день">◀</button>
-          <button id="today" title="К сегодняшнему дню">Сегодня</button>
-          <button id="next" title="Следующий день">▶</button>
-        </div>
-
-        <div class="rp-status">
-          <div class="rp-date" id="rightPanelDate">—</div>
-          <div class="rp-badges">
-            <span class="badge" id="rightPanelDayType">—</span>
-            <span class="badge offset hidden" id="rightPanelOffset">—</span>
-          </div>
-        </div>
-
-        <ul class="stream-list" id="rightPanelList"></ul>
-
-        <div class="note">
-          <div class="config-summary" id="configSummary"></div>
-          <b>Правила:</b> ротация сдвигается только в рабочие дни.<br><br>
-          <b>Изменение распределения:</b> нажмите ✏ у ручья, чтобы переназначить сотрудника.<br><br>
-          <b>Закрепление:</b> 🔒 — сотрудник вне ротации, остаётся на своём ручье. Настраивается в разделе «Сотрудники».
-        </div>
-      </aside>
+<div class="modal-backdrop" id="modal">
+  <div class="modal-box">
+    <h3 class="modal-title">Подтвердить изменение</h3>
+    <p class="modal-text">Изменить смену для <strong>Алексея</strong> на <strong>12 декабря 2026</strong>:<br><br>C 8:00 → C 11:00</p>
+    <div class="modal-actions">
+      <button onclick="closeModal()">Отмена</button>
+      <button class="btn-primary" onclick="closeModal()">Подтвердить</button>
     </div>
-  </section>
+  </div>
+</div>
 
-  <section id="tab-settings" class="tab-panel hidden">
-    <div class="warn-banner settings-warn hidden" id="settingsWarn"></div>
-    <div class="settings-grid">
-
-      <div class="settings-card">
-        <h2>График и ротация</h2>
-
-        <label class="field">
-          <span class="field-label">Дата начала графика (EPOCH)</span>
-          <input type="date" id="setEpoch">
-          <span class="field-hint">В этот день действуют базовые позиции сотрудников.</span>
-        </label>
-
-        <div class="field">
-          <span class="field-label">Паттерн графика (1 = рабочий, 0 = выходной)</span>
-          <input type="text" id="setWorkPattern" placeholder="1100" maxlength="30">
-          <div class="preset-row" id="patternPresets">
-            <button type="button" data-pattern="1100">2/2</button>
-            <button type="button" data-pattern="111000">3/3</button>
-            <button type="button" data-pattern="1111100">5/2</button>
-            <button type="button" data-pattern="10">1/1</button>
-          </div>
-          <div class="pattern-preview" id="patternPreview"></div>
-        </div>
-
-        <label class="field">
-          <span class="field-label">Рабочих дней на одну позицию</span>
-          <input type="number" id="setDaysPerShift" min="1" max="30">
-          <span class="field-hint">1 = сдвиг каждый рабочий день; 2 = сдвиг между 2-дневными сменами.</span>
-        </label>
-      </div>
-
-      <div class="settings-card">
-        <h2>Кольцо ручьёв</h2>
-        <label class="field">
-          <span class="field-label">Позиции через запятую, пары через дефис</span>
-          <input type="text" id="setRing" placeholder="1,3,4,5,6,7,8,9,10,12,13-14">
-          <span class="field-hint">Пример: <code>1,3,4,5,6,7,8,9,10,12,13-14</code> — 11 позиций, последняя сдвоенная.</span>
-        </label>
-        <div class="ring-preview" id="ringPreview"></div>
-      </div>
-
-      <div class="settings-card full-width">
-        <h2>Сотрудники <span class="count" id="empCount">11</span></h2>
-        <div id="employeesEditor" class="employees-editor"></div>
-        <button type="button" class="btn-add" id="addEmployee">+ Добавить сотрудника</button>
-      </div>
-
-      <div class="settings-card full-width save-bar">
-        <div class="spacer"></div>
-        <button type="button" class="btn-secondary" id="resetSettings">Сбросить</button>
-        <button type="button" class="btn-primary" id="saveSettings">Сохранить и применить</button>
-      </div>
-
-    </div>
-  </section>
-</main>
-
-<div class="toast-container" id="toastContainer"></div>
+<div class="toast" id="toast">✓ Смена обновлена</div>
 
 <script>
-/* ============================================================
-   FIREBASE — ваш конфиг
-   ============================================================ */
-var firebaseConfig = {
-  apiKey:            "AIzaSyCPmk9dv3d1BoSR7H89tloExUjARw29res",
-  authDomain:        "rotation-15b43.firebaseapp.com",
-  projectId:         "rotation-15b43",
-  storageBucket:     "rotation-15b43.firebasestorage.app",
-  messagingSenderId: "1026696230298",
-  appId:             "1:1026696230298:web:768ddda620c93a33c77623"
-};
-
-var firebaseDB = null;
-(function initFirebase(){
-  try {
-    if (typeof firebase === "undefined"){
-      console.warn("[firebase] SDK не загружен — работаем только с localStorage");
-      return;
-    }
-    firebase.initializeApp(firebaseConfig);
-    firebaseDB = firebase.firestore();
-    console.log("[firebase] Инициализирован, project:", firebaseConfig.projectId);
-  } catch(e){
-    console.error("[firebase] Ошибка инициализации:", e);
+  function openModal(){ document.getElementById('modal').classList.add('show'); }
+  function closeModal(){ document.getElementById('modal').classList.remove('show'); }
+  function showToast(){
+    var t = document.getElementById('toast');
+    t.classList.add('show');
+    setTimeout(function(){ t.classList.remove('show'); }, 2500);
   }
-})();
-
-(function(){
-  "use strict";
-
-  function showFatalError(msg){
-    var div = document.createElement("div");
-    div.style.cssText = "position:fixed;top:0;left:0;right:0;background:#7a1a1a;color:#fff;padding:14px 18px;z-index:99999;font-family:monospace;font-size:13px;line-height:1.5;box-shadow:0 4px 20px rgba(0,0,0,.5)";
-    div.innerHTML = '<b>Ошибка приложения:</b> ' + msg +
-      '<br><small style="opacity:.8">Откройте консоль (F12) для деталей.</small>';
-    document.body.appendChild(div);
-  }
-  window.addEventListener("error", function(e){
-    console.error("[app] Global error:", e.error || e.message);
+  document.getElementById('modal').addEventListener('click', function(e){
+    if (e.target === this) closeModal();
   });
-
-  var STORAGE_KEY = "stream-rotation-v4";
-  var FIRESTORE_COLLECTION = "appData";
-  var FIRESTORE_DOC = "current-settings";
-
-  var LOCK_SVG_CLOSED =
-    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
-      '<rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>' +
-      '<path d="M7 11V7a5 5 0 0 1 10 0v4"/>' +
-    '</svg>';
-  var LOCK_SVG_OPEN =
-    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
-      '<rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>' +
-      '<path d="M7 11V7a5 5 0 0 1 9.9-1"/>' +
-    '</svg>';
-
-  var DEFAULT_SETTINGS = {
-    epoch: "2025-01-01",
-    workPattern: "1100",
-    daysPerShift: 1,
-    ringSpec: "1,3,4,5,6,7,8,9,10,12,13-14",
-    employees: [
-      { name: "Алексей", color: "#f87171", base: "1",     locked: false },
-      { name: "Мария",   color: "#fb923c", base: "3",     locked: false },
-      { name: "Дмитрий", color: "#fbbf24", base: "4",     locked: false },
-      { name: "Ольга",   color: "#a3e635", base: "5",     locked: false },
-      { name: "Сергей",  color: "#34d399", base: "6",     locked: false },
-      { name: "Анна",    color: "#2dd4bf", base: "7",     locked: false },
-      { name: "Павел",   color: "#22d3ee", base: "8",     locked: false },
-      { name: "Елена",   color: "#60a5fa", base: "9",     locked: false },
-      { name: "Игорь",   color: "#818cf8", base: "10",    locked: false },
-      { name: "Татьяна", color: "#a78bfa", base: "12",    locked: false },
-      { name: "Николай", color: "#e879f9", base: "13-14", locked: false }
-    ]
-  };
-
-  var settings, dayOffset, lastDayKey, nodes, RING, PEOPLE, EPOCH, WORK_PATTERN, DAYS_PER_SHIFT;
-  settings = loadSettings();
-  dayOffset = 0;
-  lastDayKey = "";
-  nodes = [];
-
-  function $(id){ return document.getElementById(id); }
-  function mod(n, m){ return ((n % m) + m) % m; }
-  function deepClone(o){ return JSON.parse(JSON.stringify(o)); }
-
-  function hexToRgb(hex){
-    return [
-      parseInt(hex.slice(1,3),16),
-      parseInt(hex.slice(3,5),16),
-      parseInt(hex.slice(5,7),16)
-    ].join(",");
-  }
-  function startOfDay(d){ var x = new Date(d); x.setHours(0,0,0,0); return x; }
-  function isValidDate(d){ return d instanceof Date && !isNaN(d.getTime()); }
-  function parseISODate(s){
-    var parts = String(s).split("-").map(Number);
-    return new Date(parts[0], parts[1] - 1, parts[2]);
-  }
-  function formatRu(date){
-    var m = ["января","февраля","марта","апреля","мая","июня",
-             "июля","августа","сентября","октября","ноября","декабря"];
-    return date.getDate() + " " + m[date.getMonth()] + " " + date.getFullYear();
-  }
-  function plural(n, one, few, many){
-    var a = Math.abs(n) % 100, b = a % 10;
-    if (a > 10 && a < 20) return many;
-    if (b > 1 && b < 5) return few;
-    if (b === 1) return one;
-    return many;
-  }
-  function escapeHtml(s){
-    return String(s).replace(/[&<>"']/g, function(c){
-      return { "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c];
-    });
-  }
-  function parseRing(spec){
-    var parts = String(spec).split(",").map(function(s){ return s.trim(); }).filter(Boolean);
-    if (!parts.length) throw new Error("Список ручьёв пуст");
-    var out = [];
-    for (var i = 0; i < parts.length; i++){
-      var p = parts[i];
-      if (p.indexOf("-") >= 0){
-        var pair = p.split("-").map(function(s){ return Number(s.trim()); });
-        if (pair.length !== 2 || pair.some(isNaN))
-          throw new Error("Неверный формат пары: " + p);
-        out.push(pair);
-      } else {
-        var n = Number(p);
-        if (isNaN(n)) throw new Error("Неверный формат позиции: " + p);
-        out.push(n);
-      }
-    }
-    return out;
-  }
-  function parseBase(s){
-    if (typeof s !== "string") return s;
-    var t = s.trim();
-    if (!t) return null;
-    if (t.indexOf("-") >= 0){
-      var parts = t.split("-").map(function(x){ return Number(x.trim()); });
-      return parts.some(isNaN) ? null : parts;
-    }
-    var n = Number(t);
-    return isNaN(n) ? null : n;
-  }
-  function baseEquals(a, b){
-    if (Array.isArray(a) && Array.isArray(b)) return a[0] === b[0] && a[1] === b[1];
-    return a === b;
-  }
-  function findBaseIndex(base){
-    if (base === null) return -1;
-    for (var i = 0; i < RING.length; i++){
-      if (baseEquals(RING[i], base)) return i;
-    }
-    return -1;
-  }
-  function posLabel(pos){
-    return Array.isArray(pos) ? "Ручьи " + pos.join("–") : "Ручей " + pos;
-  }
-  function baseToString(base){
-    if (Array.isArray(base)) return base.join("-");
-    if (base == null) return "—";
-    return String(base);
-  }
-
-  function daysFromEpoch(date){
-    return Math.round((startOfDay(date) - EPOCH) / 86400000);
-  }
-  function isWorkDay(date){
-    return WORK_PATTERN[mod(daysFromEpoch(date), WORK_PATTERN.length)];
-  }
-  function workingDaysInclusive(date){
-    var d = daysFromEpoch(date);
-    if (d < 0) return 0;
-    var perPeriod = WORK_PATTERN.filter(Boolean).length;
-    var q = Math.floor(d / WORK_PATTERN.length);
-    var r = d - q * WORK_PATTERN.length;
-    var count = q * perPeriod;
-    for (var i = 0; i <= r; i++) if (WORK_PATTERN[i]) count++;
-    return count;
-  }
-  function shiftForDate(date){
-    var wd = workingDaysInclusive(date);
-    if (wd === 0) return 0;
-    return Math.floor((wd - 1) / DAYS_PER_SHIFT);
-  }
-
-  function personPosition(person, cyclePos, N){
-    var baseIdx = findBaseIndex(person.base);
-    if (baseIdx < 0) return -1;
-    return person.locked ? baseIdx : mod(baseIdx + cyclePos, N);
-  }
-
-  function setSyncStatus(status){
-    var el = $("syncIndicator");
-    var lbl = $("syncLabel");
-    if (!el || !lbl) return;
-    el.className = "sync-indicator " + status;
-    var labels = {
-      local:   "Локально",
-      synced:  "Синхронизировано",
-      error:   "Ошибка синхронизации",
-      loading: "Подключение..."
-    };
-    lbl.textContent = labels[status] || status;
-  }
-
-  function loadSettings(){
-    try {
-      var raw = localStorage.getItem(STORAGE_KEY);
-      if (raw){
-        var parsed = JSON.parse(raw);
-        if (parsed && parsed.epoch && parsed.workPattern && parsed.ringSpec &&
-            Array.isArray(parsed.employees) && parsed.employees.length){
-          return parsed;
-        }
-      }
-    } catch(e){ console.warn("loadSettings:", e); }
-    return deepClone(DEFAULT_SETTINGS);
-  }
-
-  function persistSettings(s){
-    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(s)); }
-    catch(e){ console.warn("localStorage:", e); }
-
-    if (!firebaseDB){
-      setSyncStatus("local");
-      return Promise.resolve();
-    }
-    return firebaseDB.collection(FIRESTORE_COLLECTION).doc(FIRESTORE_DOC).set(s)
-      .then(function(){ setSyncStatus("synced"); })
-      .catch(function(e){
-        console.error("[firestore] save error:", e);
-        setSyncStatus("error");
-        showToast("Не удалось сохранить в облако: " + e.message, "error");
-      });
-  }
-
-  function applySettings(s){
-    EPOCH = parseISODate(s.epoch);
-    EPOCH.setHours(0,0,0,0);
-    if (!isValidDate(EPOCH)) throw new Error("Некорректная дата начала: " + s.epoch);
-    WORK_PATTERN = s.workPattern.split("").map(function(c){ return c === "1"; });
-    if (!WORK_PATTERN.length || !WORK_PATTERN.some(Boolean))
-      throw new Error("Паттерн графика не содержит рабочих дней");
-    DAYS_PER_SHIFT = Math.max(1, parseInt(s.daysPerShift, 10) || 1);
-    RING = parseRing(s.ringSpec);
-    if (!RING.length) throw new Error("Кольцо ручьёв пусто");
-    PEOPLE = s.employees.map(function(e){
-      return {
-        name: e.name,
-        color: e.color,
-        base: parseBase(e.base),
-        locked: e.locked === true || e.locked === "true"
-      };
-    });
-  }
-
-  function subscribeToSettings(){
-    if (!firebaseDB){
-      setSyncStatus("local");
-      return;
-    }
-    setSyncStatus("loading");
-    var docRef = firebaseDB.collection(FIRESTORE_COLLECTION).doc(FIRESTORE_DOC);
-
-    docRef.onSnapshot(function(docSnap){
-      if (!docSnap.exists){
-        console.log("[firestore] Документ не существует — инициализируем облако");
-        persistSettings(settings);
-        return;
-      }
-      var cloud = docSnap.data();
-      if (JSON.stringify(cloud) === JSON.stringify(settings)){
-        setSyncStatus("synced");
-        return;
-      }
-      console.log("[firestore] Получены новые данные с другого устройства");
-      try {
-        settings = cloud;
-        applySettings(settings);
-        buildPipeline();
-        syncSettingsForm();
-        render();
-        setSyncStatus("synced");
-        showToast("Синхронизировано с облаком", "info");
-      } catch(e){
-        console.error("[firestore] apply error:", e);
-        setSyncStatus("error");
-        showToast("Ошибка синхронизации: " + e.message, "error");
-      }
-    }, function(error){
-      console.error("[firestore] snapshot error:", error);
-      setSyncStatus("error");
-      showToast("Ошибка подключения к облаку", "error");
-    });
-  }
-
-  function syncSettingsForm(){
-    $("setEpoch").value = settings.epoch;
-    $("setWorkPattern").value = settings.workPattern;
-    $("setDaysPerShift").value = settings.daysPerShift;
-    $("setRing").value = settings.ringSpec;
-    renderEmployeesEditor(settings.employees);
-    updatePatternPreview();
-    updateRingPreview();
-  }
-
-  function showToast(msg, type){
-    type = type || "info";
-    var container = $("toastContainer");
-    if (!container) return;
-    var toast = document.createElement("div");
-    toast.className = "toast " + type;
-    toast.textContent = msg;
-    container.appendChild(toast);
-    requestAnimationFrame(function(){ toast.classList.add("show"); });
-    setTimeout(function(){
-      toast.classList.remove("show");
-      setTimeout(function(){ toast.remove(); }, 350);
-    }, 3200);
-  }
-
-  function checkBrokenBases(){
-    var warn = $("settingsWarn");
-    if (!warn) return;
-
-    var raw = $("setRing").value.trim();
-    var ring;
-    try { ring = parseRing(raw); }
-    catch(e){ warn.classList.add("hidden"); return; }
-
-    var broken = [];
-    var basesMap = {};
-    var rows = document.querySelectorAll(".emp-row");
-
-    for (var i = 0; i < rows.length; i++){
-      var row = rows[i];
-      var name = row.querySelector(".emp-name").value.trim() || "(без имени)";
-      var baseVal = row.querySelector(".emp-base").value;
-      var base = parseBase(baseVal);
-
-      var isBroken = false;
-      if (base === null){
-        isBroken = true;
-      } else {
-        var found = false;
-        for (var r = 0; r < ring.length; r++){
-          if (baseEquals(ring[r], base)){ found = true; break; }
-        }
-        if (!found){ isBroken = true; }
-      }
-
-      if (isBroken){
-        broken.push(name);
-        row.classList.add("broken");
-      } else {
-        row.classList.remove("broken");
-        var key = baseToString(base);
-        if (!basesMap[key]) basesMap[key] = [];
-        basesMap[key].push(name);
-      }
-    }
-
-    var duplicates = [];
-    Object.keys(basesMap).forEach(function(key){
-      if (basesMap[key].length > 1){
-        duplicates.push("«" + key + "» — " + basesMap[key].join(", "));
-      }
-    });
-
-    var messages = [];
-    if (broken.length){
-      messages.push("Сотрудники без позиции в кольце: " + broken.join(", ") + " — назначьте им позицию");
-    }
-    if (duplicates.length){
-      messages.push("Дубликаты позиций: " + duplicates.join("; "));
-    }
-
-    if (messages.length){
-      warn.innerHTML = "⚠️ " + messages.join(". ") + ".";
-      warn.classList.remove("hidden");
-    } else {
-      warn.classList.add("hidden");
-    }
-  }
-
-  function buildPipeline(){
-    var left = $("pipelineLeft");
-    var right = $("pipelineRight");
-    left.innerHTML = "";
-    right.innerHTML = "";
-    nodes = [];
-
-    var N = RING.length;
-    var leftIdx = [];
-    var rightIdx = [];
-    for (var i = 0; i < N; i++){
-      var pos = RING[i];
-      if (Array.isArray(pos)){
-        rightIdx.push(i);
-      } else if (typeof pos === "number" && pos >= 1 && pos <= 10){
-        leftIdx.push(i);
-      } else {
-        rightIdx.push(i);
-      }
-    }
-    leftIdx.sort(function(a, b){ return RING[a] - RING[b]; });
-    leftIdx.reverse();
-
-    for (var l = 0; l < leftIdx.length; l++){
-      var cardL = createStreamCard(leftIdx[l]);
-      left.appendChild(cardL);
-      nodes[leftIdx[l]] = cardL;
-    }
-    rightIdx.sort(function(a, b){
-      var va = Array.isArray(RING[a]) ? RING[a][0] : RING[a];
-      var vb = Array.isArray(RING[b]) ? RING[b][0] : RING[b];
-      return va - vb;
-    });
-    for (var r = 0; r < rightIdx.length; r++){
-      var cardR = createStreamCard(rightIdx[r]);
-      right.appendChild(cardR);
-      nodes[rightIdx[r]] = cardR;
-    }
-  }
-
-  function createStreamCard(idx){
-    var streams = RING[idx];
-    var isPair = Array.isArray(streams);
-    var label = isPair ? streams.join("–") : String(streams);
-
-    var card = document.createElement("div");
-    card.className = "stream-card" + (isPair ? " pair" : "");
-    card.dataset.idx = idx;
-    card.innerHTML =
-      '<span class="sc-num">' + label + '</span>' +
-      '<span class="sc-name">—</span>';
-    return card;
-  }
-
-  function viewDate(){
-    var d = startOfDay(new Date());
-    d.setDate(d.getDate() + dayOffset);
-    return d;
-  }
-  function canGoBack(){
-    var d = viewDate();
-    d.setDate(d.getDate() - 1);
-    return d >= EPOCH;
-  }
-
-  function renderPipeline(view){
-    var N = RING.length;
-    var cyclePos = mod(shiftForDate(view), N);
-    var shift = shiftForDate(view);
-
-    for (var i = 0; i < nodes.length; i++){
-      var card = nodes[i];
-      if (!card) continue;
-      card.classList.remove("occupied", "conflict", "pinned");
-      card.style.removeProperty("--stream-color");
-      card.style.removeProperty("--stream-rgb");
-      var nameEl = card.querySelector(".sc-name");
-      if (nameEl) nameEl.textContent = "—";
-    }
-
-    var byPos = {};
-    for (var p = 0; p < PEOPLE.length; p++){
-      var person = PEOPLE[p];
-      var pos = personPosition(person, cyclePos, N);
-      if (pos < 0) continue;
-      if (!byPos[pos]) byPos[pos] = [];
-      byPos[pos].push(person);
-    }
-
-    Object.keys(byPos).forEach(function(idxStr){
-      var idx = parseInt(idxStr, 10);
-      var card = nodes[idx];
-      if (!card) return;
-      var list = byPos[idx];
-      var first = list[0];
-      var conflict = list.length > 1;
-      var hasLocked = list.some(function(pp){ return pp.locked; });
-
-      card.classList.add("occupied");
-      if (conflict) card.classList.add("conflict");
-      if (hasLocked) card.classList.add("pinned");
-      card.style.setProperty("--stream-color", first.color);
-      card.style.setProperty("--stream-rgb", hexToRgb(first.color));
-
-      var nameEl = card.querySelector(".sc-name");
-      if (nameEl){
-        var inner = "";
-        list.forEach(function(pp, i){
-          if (i > 0) inner += " / ";
-          if (pp.locked){
-            inner += '<span class="lock-icon" title="Закреплён вне ротации">' + LOCK_SVG_CLOSED + '</span>';
-          }
-          inner += escapeHtml(pp.name);
-        });
-        nameEl.innerHTML = inner;
-      }
-    });
-
-    $("statusPos").textContent = (cyclePos + 1) + " / " + N;
-    $("statusShift").textContent = "№" + (shift + 1);
-    $("statusDate").textContent = formatRu(view);
-
-    var work = isWorkDay(view);
-    var dayType = $("statusDayType");
-    dayType.textContent = work ? "Рабочий день" : "Выходной";
-    dayType.className = "badge " + (work ? "work" : "rest");
-
-    if (dayOffset === 0){
-      $("statusOffsetWrap").style.display = "none";
-    } else {
-      var nn = Math.abs(dayOffset);
-      $("statusOffset").textContent = (dayOffset > 0 ? "+" : "−") + nn + " " + plural(nn, "день", "дня", "дней");
-      $("statusOffsetWrap").style.display = "";
-    }
-
-    $("prev").disabled = !canGoBack();
-    $("today").disabled = dayOffset === 0;
-
-    var fut = daysFromEpoch(new Date()) < 0;
-    $("futureWarn").classList.toggle("hidden", !fut);
-
-    var wCount = WORK_PATTERN.filter(Boolean).length;
-    var rCount = WORK_PATTERN.length - wCount;
-    $("configSummary").innerHTML =
-      '<b>График:</b> <span>' + wCount + '/' + rCount + '</span> · ' +
-      '<b>Старт:</b> <span>' + formatRu(EPOCH) + '</span><br>' +
-      '<b>Позиций:</b> <span>' + N + '</span> · ' +
-      '<b>Сотрудников:</b> <span>' + PEOPLE.length + '</span>';
-  }
-
-  function renderRightPanel(view){
-    var N = RING.length;
-    var cyclePos = mod(shiftForDate(view), N);
-
-    $("rightPanelDate").textContent = formatRu(view);
-    var work = isWorkDay(view);
-    var dt = $("rightPanelDayType");
-    dt.textContent = work ? "Рабочий день" : "Выходной";
-    dt.className = "badge " + (work ? "work" : "rest");
-
-    var off = $("rightPanelOffset");
-    if (dayOffset === 0){
-      off.className = "badge offset hidden";
-    } else {
-      var nn = Math.abs(dayOffset);
-      off.textContent = (dayOffset > 0 ? "+" : "−") + nn + " " + plural(nn, "день", "дня", "дней");
-      off.className = "badge offset";
-    }
-
-    var occupants = {};
-    for (var p = 0; p < PEOPLE.length; p++){
-      var pos = personPosition(PEOPLE[p], cyclePos, N);
-      if (pos < 0) continue;
-      if (!occupants[pos]) occupants[pos] = [];
-      occupants[pos].push(p);
-    }
-
-    var html = "";
-    for (var i = N - 1; i >= 0; i--){
-      var pos = RING[i];
-      var isPair = Array.isArray(pos);
-      var posStr = isPair ? pos.join("–") : String(pos);
-      var empList = occupants.hasOwnProperty(i) ? occupants[i] : [];
-      var hasLocked = empList.some(function(pi){ return PEOPLE[pi].locked; });
-      var emptyCls = empList.length === 0 ? " empty" : "";
-      var rowCls = "stream-row" + (hasLocked ? " pinned" : "");
-
-      var inner = "";
-      if (empList.length === 0){
-        inner = "—";
-      } else {
-        empList.forEach(function(pi, k){
-          if (k > 0) inner += " / ";
-          if (PEOPLE[pi].locked){
-            inner += '<span class="lock-icon" title="Закреплён вне ротации">' + LOCK_SVG_CLOSED + '</span>';
-          }
-          inner += escapeHtml(PEOPLE[pi].name);
-        });
-      }
-
-      var empColor = empList.length > 0 ? PEOPLE[empList[0]].color : "";
-
-      html +=
-        '<li class="' + rowCls + '" data-idx="' + i + '">' +
-          '<span class="sr-num' + (isPair ? ' pair' : '') + '">' + posStr + '</span>' +
-          '<span class="sr-emp' + emptyCls + '"' + (empColor ? ' style="color:' + empColor + '"' : '') + '>' +
-            inner +
-          '</span>' +
-          '<button class="sr-edit" title="Изменить сотрудника">✏</button>' +
-        '</li>';
-    }
-    $("rightPanelList").innerHTML = html;
-  }
-
-  function applyEmployeeToStream(empIdx, targetIdx, cyclePos){
-    var N = RING.length;
-
-    var currentOccupant = -1;
-    for (var p = 0; p < PEOPLE.length; p++){
-      var pos = personPosition(PEOPLE[p], cyclePos, N);
-      if (pos === targetIdx){ currentOccupant = p; break; }
-    }
-
-    if (currentOccupant === empIdx) return;
-
-    var empBase = findBaseIndex(PEOPLE[empIdx].base);
-    if (empBase < 0) return;
-    var empCurrentPos = PEOPLE[empIdx].locked ? empBase : mod(empBase + cyclePos, N);
-
-    var empNewBaseIdx;
-    if (PEOPLE[empIdx].locked){
-      empNewBaseIdx = targetIdx;
-    } else {
-      empNewBaseIdx = mod(targetIdx - cyclePos, N);
-    }
-
-    if (currentOccupant >= 0 && currentOccupant !== empIdx){
-      var otherNewBaseIdx;
-      if (PEOPLE[currentOccupant].locked){
-        otherNewBaseIdx = empCurrentPos;
-      } else {
-        otherNewBaseIdx = mod(empCurrentPos - cyclePos, N);
-      }
-      settings.employees[currentOccupant].base = baseToString(RING[otherNewBaseIdx]);
-    }
-
-    settings.employees[empIdx].base = baseToString(RING[empNewBaseIdx]);
-
-    try {
-      applySettings(settings);
-      syncSettingsForm();
-      render();
-      persistSettings(settings);
-      showToast("Распределение обновлено", "ok");
-    } catch(e){
-      showToast("Ошибка применения: " + e.message, "error");
-    }
-  }
-
-  function openInlineSelect(row, targetIdx){
-    var cyclePos = mod(shiftForDate(viewDate()), RING.length);
-
-    var currentOccupant = -1;
-    for (var p = 0; p < PEOPLE.length; p++){
-      if (personPosition(PEOPLE[p], cyclePos, RING.length) === targetIdx){
-        currentOccupant = p;
-        break;
-      }
-    }
-
-    var options = PEOPLE.map(function(person, i){
-      var lockMark = person.locked ? " 🔒" : "";
-      return '<option value="' + i + '"' + (i === currentOccupant ? ' selected' : '') + '>' +
-        escapeHtml(person.name) + lockMark + '</option>';
-    }).join("");
-
-    var empEl = row.querySelector(".sr-emp");
-    empEl.innerHTML = '<select class="sr-inline-select">' + options + '</select>';
-    row.classList.add("editing");
-
-    var select = empEl.querySelector(".sr-inline-select");
-    select.focus();
-
-    select.addEventListener("change", function(){
-      var newEmpIdx = parseInt(select.value, 10);
-      if (newEmpIdx === currentOccupant){ render(); return; }
-      applyEmployeeToStream(newEmpIdx, targetIdx, cyclePos);
-    });
-
-    select.addEventListener("click", function(e){ e.stopPropagation(); });
-  }
-
-  function renderWeekStrip(view){
-    var today = startOfDay(new Date());
-    var wdShort = ["Вс","Пн","Вт","Ср","Чт","Пт","Сб"];
-    var html = "";
-    for (var i = -4; i <= 4; i++){
-      var d = new Date(view);
-      d.setDate(d.getDate() + i);
-      var isW = isWorkDay(d);
-      var isToday = d.getTime() === today.getTime();
-      var cls = "day-cell " + (isW ? "work" : "rest");
-      if (isToday) cls += " today";
-      if (i === 0) cls += " current";
-      html +=
-        '<div class="' + cls + '" data-delta="' + i + '">' +
-          '<div class="wd">' + wdShort[d.getDay()] + '</div>' +
-          '<div class="dn">' + d.getDate() + '</div>' +
-        '</div>';
-    }
-    $("weekStrip").innerHTML = html;
-  }
-
-  function render(){
-    var view = viewDate();
-    renderPipeline(view);
-    renderRightPanel(view);
-    renderWeekStrip(view);
-  }
-
-  function renderEmployeesEditor(list){
-    var ring;
-    try { ring = parseRing($("setRing").value || settings.ringSpec); }
-    catch(e){ ring = RING || [1]; }
-
-    var optsHtml = ring.map(function(pos){
-      var val = Array.isArray(pos) ? pos.join("-") : String(pos);
-      var lbl = Array.isArray(pos) ? "Ручьи " + pos.join("–") : "Ручей " + pos;
-      return '<option value="' + val + '">' + lbl + '</option>';
-    }).join("");
-
-    var editor = $("employeesEditor");
-    editor.innerHTML = list.map(function(e, i){
-      var isLocked = !!e.locked;
-      var lockSvg = isLocked ? LOCK_SVG_CLOSED : LOCK_SVG_OPEN;
-      var lockTitle = isLocked ? "Открепить (вернуть в ротацию)" : "Закрепить (оставить вне ротации)";
-      return '<div class="emp-row' + (isLocked ? ' locked' : '') + '" data-idx="' + i + '" data-locked="' + isLocked + '">' +
-        '<input type="color" class="emp-color" value="' + e.color + '">' +
-        '<input type="text" class="emp-name" value="' + escapeHtml(e.name) + '" placeholder="Имя">' +
-        '<select class="emp-base">' + optsHtml + '</select>' +
-        '<div class="emp-actions">' +
-          '<button type="button" class="emp-lock' + (isLocked ? ' active' : '') + '" title="' + lockTitle + '">' + lockSvg + '</button>' +
-          '<button type="button" class="emp-remove" title="Удалить">✕</button>' +
-        '</div>' +
-      '</div>';
-    }).join("");
-
-    var rows = editor.querySelectorAll(".emp-row");
-    for (var i = 0; i < rows.length; i++){
-      var sel = rows[i].querySelector(".emp-base");
-      var wanted = baseToString(list[i].base);
-      sel.value = wanted;
-      if (sel.value !== wanted){
-        var opt = document.createElement("option");
-        opt.value = wanted;
-        opt.textContent = "⚠ " + wanted + " (нет в кольце)";
-        opt.disabled = true;
-        sel.insertBefore(opt, sel.firstChild);
-        sel.value = wanted;
-      }
-    }
-
-    $("empCount").textContent = list.length;
-    checkBrokenBases();
-  }
-
-  function collectEmployees(){
-    var rows = document.querySelectorAll(".emp-row");
-    var out = [];
-    for (var i = 0; i < rows.length; i++){
-      out.push({
-        color: rows[i].querySelector(".emp-color").value,
-        name: rows[i].querySelector(".emp-name").value.trim(),
-        base: rows[i].querySelector(".emp-base").value,
-        locked: rows[i].dataset.locked === "true"
-      });
-    }
-    return out;
-  }
-
-  function updateEmployeeBaseOptions(ring){
-    var opts = ring.map(function(pos){
-      return {
-        val: Array.isArray(pos) ? pos.join("-") : String(pos),
-        lbl: Array.isArray(pos) ? "Ручьи " + pos.join("–") : "Ручей " + pos
-      };
-    });
-    var html = opts.map(function(o){ return '<option value="' + o.val + '">' + o.lbl + '</option>'; }).join("");
-
-    document.querySelectorAll(".emp-base").forEach(function(sel){
-      var cur = sel.value;
-      sel.innerHTML = html;
-
-      var found = opts.some(function(o){ return o.val === cur; });
-      if (found){
-        sel.value = cur;
-      } else if (cur){
-        var opt = document.createElement("option");
-        opt.value = cur;
-        opt.textContent = "⚠ " + cur + " (нет в кольце)";
-        opt.disabled = true;
-        sel.insertBefore(opt, sel.firstChild);
-        sel.value = cur;
-      } else {
-        sel.selectedIndex = 0;
-      }
-    });
-  }
-
-  function updatePatternPreview(){
-    var pat = $("setWorkPattern").value.trim();
-    var preview = $("patternPreview");
-    if (!/^[01]+$/.test(pat)){
-      preview.innerHTML = '<div class="pat-info"><span class="err">Только 0 и 1</span></div>';
-      return;
-    }
-    var w = (pat.match(/1/g) || []).length;
-    var r = pat.length - w;
-    var dots = pat.split("").map(function(c, i){
-      return '<span class="pat-dot ' + (c === "1" ? "work" : "rest") + '">' + (i+1) + '</span>';
-    }).join("");
-    preview.innerHTML = '<div class="pat-dots">' + dots + '</div>' +
-      '<div class="pat-info">' + w + ' рабочих · ' + r + ' выходных · цикл ' + pat.length + ' дн.</div>';
-  }
-
-  function updateRingPreview(){
-    var raw = $("setRing").value.trim();
-    var preview = $("ringPreview");
-    try {
-      var ring = parseRing(raw);
-      var chips = ring.map(function(pos, i){
-        var lbl = Array.isArray(pos) ? pos.join("–") : String(pos);
-        return '<span class="ring-chip">' + (i+1) + '. ' + lbl + '</span>';
-      }).join("");
-      preview.innerHTML = chips + '<div class="ring-info">' + ring.length + ' позиций</div>';
-      updateEmployeeBaseOptions(ring);
-      checkBrokenBases();
-      return ring;
-    } catch(e){
-      preview.innerHTML = '<div class="ring-info"><span class="err">' + escapeHtml(e.message) + '</span></div>';
-      return null;
-    }
-  }
-
-  function collectSettingsDraft(){
-    return {
-      epoch: $("setEpoch").value,
-      workPattern: $("setWorkPattern").value.trim(),
-      daysPerShift: parseInt($("setDaysPerShift").value, 10) || 1,
-      ringSpec: $("setRing").value.trim(),
-      employees: collectEmployees()
-    };
-  }
-
-  function validateDraft(d){
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(d.epoch)) return "Некорректная дата начала графика";
-    if (!/^[01]+$/.test(d.workPattern)) return "Паттерн должен состоять только из 0 и 1";
-    if (d.daysPerShift < 1) return "Рабочих дней на позицию должно быть ≥ 1";
-    var ring;
-    try { ring = parseRing(d.ringSpec); } catch(e){ return e.message; }
-    if (!d.employees.length) return "Добавьте хотя бы одного сотрудника";
-
-    var seenBases = {};
-    for (var i = 0; i < d.employees.length; i++){
-      var e = d.employees[i];
-      if (!e.name) return "У каждого сотрудника должно быть имя";
-      if (!/^#[0-9a-fA-F]{6}$/.test(e.color)) return "Некорректный цвет у «" + (e.name || "без имени") + "»";
-      var base = parseBase(e.base);
-      if (base === null) return "У «" + e.name + "» не выбрана базовая позиция";
-      var found = ring.some(function(r){ return baseEquals(r, base); });
-      if (!found) return "У «" + e.name + "» базовая позиция «" + baseToString(base) + "» отсутствует в кольце";
-      var key = baseToString(base);
-      if (seenBases[key]){
-        return "Позиция «" + key + "» назначена нескольким сотрудникам: «" + seenBases[key] + "» и «" + e.name + "»";
-      }
-      seenBases[key] = e.name;
-    }
-    return null;
-  }
-
-  function switchTab(name){
-    document.querySelectorAll(".tab-btn").forEach(function(b){
-      b.classList.toggle("active", b.dataset.tab === name);
-    });
-    document.querySelectorAll(".tab-panel").forEach(function(p){
-      p.classList.toggle("hidden", p.id !== "tab-" + name);
-    });
-    try {
-      if (location.hash.slice(1) !== name) history.replaceState(null, "", "#" + name);
-    } catch(e){ /* ignore */ }
-    if (name === "settings") checkBrokenBases();
-  }
-
-  function bindUI(){
-    document.querySelectorAll(".tab-btn").forEach(function(b){
-      b.addEventListener("click", function(){ switchTab(b.dataset.tab); });
-    });
-    var initial = ["view","settings"].indexOf(location.hash.slice(1)) >= 0
-      ? location.hash.slice(1) : "view";
-    switchTab(initial);
-
-    $("prev").addEventListener("click", function(){
-      if (!canGoBack()) return;
-      dayOffset--; render();
-    });
-    $("next").addEventListener("click", function(){ dayOffset++; render(); });
-    $("today").addEventListener("click", function(){ dayOffset = 0; render(); });
-    $("weekStrip").addEventListener("click", function(e){
-      var cell = e.target.closest("[data-delta]");
-      if (!cell) return;
-      var delta = parseInt(cell.dataset.delta, 10);
-      var d = viewDate();
-      d.setDate(d.getDate() + delta);
-      if (d < EPOCH){ showToast("Раньше даты начала графика смотреть нельзя", "info"); return; }
-      dayOffset += delta;
-      render();
-    });
-    document.addEventListener("keydown", function(e){
-      if (e.target.matches("input, select, textarea")) return;
-      if (e.key === "ArrowRight"){ dayOffset++; render(); }
-      if (e.key === "ArrowLeft" && canGoBack()){ dayOffset--; render(); }
-    });
-
-    $("rightPanelList").addEventListener("click", function(e){
-      var editBtn = e.target.closest(".sr-edit");
-      if (!editBtn) return;
-      e.stopPropagation();
-
-      var row = editBtn.closest(".stream-row");
-      var targetIdx = parseInt(row.dataset.idx, 10);
-
-      if (document.querySelector(".stream-row.editing")){
-        render();
-        row = $("rightPanelList").querySelector('.stream-row[data-idx="' + targetIdx + '"]');
-        if (!row) return;
-      }
-      openInlineSelect(row, targetIdx);
-    });
-
-    document.addEventListener("click", function(e){
-      if (e.target.closest(".stream-row")) return;
-      if (document.querySelector(".stream-row.editing")){
-        render();
-      }
-    });
-
-    $("setWorkPattern").addEventListener("input", updatePatternPreview);
-    $("patternPresets").addEventListener("click", function(e){
-      var btn = e.target.closest("[data-pattern]");
-      if (!btn) return;
-      $("setWorkPattern").value = btn.dataset.pattern;
-      updatePatternPreview();
-    });
-    $("setRing").addEventListener("input", function(){
-      updateRingPreview();
-    });
-
-    $("employeesEditor").addEventListener("input", function(e){
-      if (e.target.classList.contains("emp-base") || e.target.classList.contains("emp-name")){
-        checkBrokenBases();
-      }
-    });
-    $("employeesEditor").addEventListener("change", function(e){
-      if (e.target.classList.contains("emp-base") || e.target.classList.contains("emp-color")){
-        checkBrokenBases();
-      }
-    });
-
-    $("employeesEditor").addEventListener("click", function(e){
-      var lockBtn = e.target.closest(".emp-lock");
-      if (lockBtn){
-        var row = lockBtn.closest(".emp-row");
-        var currentlyLocked = row.dataset.locked === "true";
-        var sel = row.querySelector(".emp-base");
-
-        if (!currentlyLocked){
-          try {
-            var ring = parseRing($("setRing").value || settings.ringSpec);
-            var curBase = parseBase(sel.value);
-            var curBaseIdx = -1;
-            for (var r = 0; r < ring.length; r++){
-              if (baseEquals(ring[r], curBase)){ curBaseIdx = r; break; }
-            }
-            if (curBaseIdx >= 0){
-              var todayCyclePos = mod(shiftForDate(startOfDay(new Date())), ring.length);
-              var todayIdx = mod(curBaseIdx + todayCyclePos, ring.length);
-              var todayBase = Array.isArray(ring[todayIdx]) ? ring[todayIdx].join("-") : String(ring[todayIdx]);
-              sel.value = todayBase;
-              if (sel.value !== todayBase){
-                var o = document.createElement("option");
-                o.value = todayBase;
-                o.textContent = "⚠ " + todayBase + " (нет в кольце)";
-                o.disabled = true;
-                sel.insertBefore(o, sel.firstChild);
-                sel.value = todayBase;
-              }
-            }
-          } catch(err){ /* ignore */ }
-
-          row.dataset.locked = "true";
-          row.classList.add("locked");
-          lockBtn.classList.add("active");
-          lockBtn.innerHTML = LOCK_SVG_CLOSED;
-          lockBtn.title = "Открепить (вернуть в ротацию)";
-          showToast("Сотрудник закреплён на текущей позиции", "info");
-        } else {
-          row.dataset.locked = "false";
-          row.classList.remove("locked");
-          lockBtn.classList.remove("active");
-          lockBtn.innerHTML = LOCK_SVG_OPEN;
-          lockBtn.title = "Закрепить (оставить вне ротации)";
-          showToast("Сотрудник возвращён в ротацию", "info");
-        }
-        checkBrokenBases();
-        return;
-      }
-
-      var removeBtn = e.target.closest(".emp-remove");
-      if (removeBtn){
-        var idx = parseInt(removeBtn.closest(".emp-row").dataset.idx, 10);
-        var list = collectEmployees();
-        if (list.length <= 1){ showToast("Должен остаться хотя бы один сотрудник", "error"); return; }
-        list.splice(idx, 1);
-        renderEmployeesEditor(list);
-      }
-    });
-
-    $("addEmployee").addEventListener("click", function(){
-      var ring;
-      try { ring = parseRing($("setRing").value); }
-      catch(e){ showToast("Сначала исправьте кольцо ручьёв: " + e.message, "error"); return; }
-
-      var list = collectEmployees();
-      var usedBases = {};
-      list.forEach(function(e){ usedBases[e.base] = true; });
-      var freeBase = null;
-      for (var i = 0; i < ring.length; i++){
-        var key = Array.isArray(ring[i]) ? ring[i].join("-") : String(ring[i]);
-        if (!usedBases[key]){ freeBase = key; break; }
-      }
-      if (!freeBase){
-        showToast("Все позиции заняты — сначала добавьте ручей в кольцо", "error");
-        return;
-      }
-      list.push({ name: "", color: "#94a3b8", base: freeBase, locked: false });
-      renderEmployeesEditor(list);
-    });
-
-    $("saveSettings").addEventListener("click", function(){
-      var draft = collectSettingsDraft();
-      var err = validateDraft(draft);
-      if (err){ showToast(err, "error"); return; }
-      settings = draft;
-      try { applySettings(settings); }
-      catch(e){ showToast("Ошибка применения: " + e.message, "error"); return; }
-      dayOffset = 0;
-      buildPipeline();
-      render();
-      persistSettings(settings);
-      showToast("Сохранено и применено", "ok");
-      setTimeout(function(){ switchTab("view"); }, 800);
-    });
-
-    $("resetSettings").addEventListener("click", function(){
-      if (!confirm("Сбросить все настройки по умолчанию?")) return;
-      settings = deepClone(DEFAULT_SETTINGS);
-      try { applySettings(settings); }
-      catch(e){ showToast("Ошибка: " + e.message, "error"); return; }
-      dayOffset = 0;
-      buildPipeline();
-      syncSettingsForm();
-      render();
-      persistSettings(settings);
-      showToast("Настройки сброшены", "ok");
-    });
-  }
-
-  function startMidnightWatcher(){
-    lastDayKey = startOfDay(new Date()).toDateString();
-    setInterval(function(){
-      var key = startOfDay(new Date()).toDateString();
-      if (key !== lastDayKey){ lastDayKey = key; render(); }
-    }, 60000);
-  }
-
-  function init(){
-    try {
-      try { applySettings(settings); }
-      catch(e){
-        console.warn("[app] Настройки повреждены — сброс:", e);
-        settings = deepClone(DEFAULT_SETTINGS);
-        applySettings(settings);
-        persistSettings(settings);
-      }
-
-      buildPipeline();
-      syncSettingsForm();
-      bindUI();
-      render();
-      startMidnightWatcher();
-      subscribeToSettings();
-
-      console.log("[app] Init OK. RING:", RING.length, "PEOPLE:", PEOPLE.length,
-                  "Firebase:", firebaseDB ? "on" : "off");
-    } catch(err){
-      console.error("[app] Init FAILED:", err);
-      showFatalError(err.message);
-    }
-  }
-
-  if (document.readyState === "loading"){
-    document.addEventListener("DOMContentLoaded", init);
-  } else {
-    init();
-  }
-})();
 </script>
 </body>
 </html>
