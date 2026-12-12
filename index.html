@@ -303,7 +303,7 @@
     box-shadow: inset 0 2px 0 var(--cyan), inset 0 -2px 0 var(--cyan);
   }
 
-  /* =========== НОВЫЙ РАЗДЕЛИТЕЛЬ (сотрудник-разделитель) =========== */
+  /* Разделитель — без текста */
   .schedule-table tbody tr.divider-row {
     height: 22px;
     cursor: grab;
@@ -319,26 +319,19 @@
   .schedule-table tbody tr.divider-row td.sticky-name {
     background: #0d1e33 !important;
     color: var(--cyan);
-    text-align: center;
-    font-family: 'Space Grotesk', sans-serif;
-    font-size: 11px;
-    font-weight: 700;
-    letter-spacing: .15em;
-    padding: 0 8px !important;
+    padding: 0 10px !important;
     display: flex;
     align-items: center;
-    gap: 8px;
+    justify-content: space-between;
     border-right: 1px solid var(--border-soft);
   }
   .schedule-table tbody tr.divider-row td.sticky-name .drag-handle2 {
     color: var(--cyan);
-    opacity: 0.6;
+    opacity: 0.55;
+    font-size: 16px;
   }
-  .schedule-table tbody tr.divider-row td.sticky-name .divider-text {
-    flex: 1;
-    text-align: center;
-    overflow: hidden;
-    text-overflow: ellipsis;
+  .schedule-table tbody tr.divider-row:hover td.sticky-name .drag-handle2 {
+    opacity: 1;
   }
   .schedule-table tbody tr.divider-row:hover td.sticky-name .row-delete {
     opacity: 1;
@@ -603,7 +596,7 @@
       <div class="schedule-toolbar">
         <div>
           <div class="schedule-title" id="schTitle">График выходов</div>
-          <div class="schedule-hint"><b>Drag</b> — порядок · <b>✏</b> — смены · <b>✕</b> — удалить · <b>+ Добавить</b> — новый · <b>+ Разделитель</b> — линия-разделитель</div>
+          <div class="schedule-hint"><b>Drag</b> — порядок · <b>✏</b> — смены · <b>✕</b> — удалить · <b>+ Добавить</b> — новый · <b>+ Разделитель</b> — линия</div>
         </div>
         <div class="toolbar-btns">
           <button class="btn-toggle" id="schPrev">◀</button>
@@ -794,7 +787,7 @@ var firebaseDB = null;
   }
   window.addEventListener("error", function(e){ console.error("[app] Global:", e.error || e.message); });
 
-  var STORAGE_KEY = "stream-rotation-v14";
+  var STORAGE_KEY = "stream-rotation-v15";
   var FIRESTORE_COLLECTION = "appData";
   var FIRESTORE_DOC = "current-settings";
 
@@ -826,7 +819,7 @@ var firebaseDB = null;
       { id: "s3",  name: "Гилязов Дамир Наилович", color: "#fbbf24", phase: 0, shiftA: "C 8:00", shiftB: "C 10:00" },
       { id: "s4",  name: "Ульянова Ольга Сергеевна", color: "#a3e635", phase: 0, shiftA: "C 8:00", shiftB: "C 10:00" },
       { id: "s5",  name: "Мартынов Андрей Сергеевич", color: "#34d399", phase: 0, shiftA: "C 8:00", shiftB: "C 10:00" },
-      { id: "d1",  name: "═══ РАЗДЕЛИТЕЛЬ ═══", isDivider: true },
+      { id: "d1",  name: "", isDivider: true },
       { id: "s6",  name: "Бартенев Владимир Алексеевич", color: "#2dd4bf", phase: 0, shiftA: "C 10:00", shiftB: "C 8:00" },
       { id: "s7",  name: "Корников Константин Александрович", color: "#22d3ee", phase: 0, shiftA: "C 10:00", shiftB: "C 8:00" },
       { id: "s8",  name: "Ларичев Алексей Алексеевич", color: "#60a5fa", phase: 0, shiftA: "C 10:00", shiftB: "C 8:00" },
@@ -1658,11 +1651,9 @@ var firebaseDB = null;
     } else {
       settings.scheduleEmps.forEach(function(emp, idx){
         if (emp.isDivider){
-          // РАЗДЕЛИТЕЛЬ — особая строка
           html += '<tr class="divider-row" draggable="true" data-idx="' + idx + '">';
           html += '<td class="sticky-name">' +
             '<span class="drag-handle2">⠿</span>' +
-            '<span class="divider-text">═══ РАЗДЕЛИТЕЛЬ ═══</span>' +
             '<button class="row-delete" data-idx="' + idx + '" title="Удалить разделитель">✕</button>' +
           '</td>';
           for (var i = 0; i < daysCount; i++) html += '<td></td>';
@@ -1670,7 +1661,6 @@ var firebaseDB = null;
           return;
         }
 
-        // Обычный сотрудник
         html += '<tr draggable="true" data-idx="' + idx + '" class="cursor-grab">';
         html += '<td class="sticky-name"><div class="name-wrap">' +
           '<span class="drag-handle2">⠿</span>' +
@@ -1724,10 +1714,10 @@ var firebaseDB = null;
         var fromIdx = dragSource.idx;
         var toIdx = idx;
         var emp = settings.scheduleEmps[fromIdx];
-        var empName = emp.isDivider ? "Разделитель" : emp.name;
+        var empName = emp.isDivider ? "разделитель" : "«" + emp.name + "»";
         openConfirm({
           title: "Изменить порядок?",
-          text: 'Переместить <strong>' + escapeHtml(empName) + '</strong> на позицию ' + (toIdx + 1) + '?',
+          text: 'Переместить ' + empName + ' на позицию ' + (toIdx + 1) + '?',
           okText: "Переместить",
           onConfirm: function(){
             var moved = settings.scheduleEmps.splice(fromIdx, 1)[0];
@@ -1812,11 +1802,10 @@ var firebaseDB = null;
     showToast("«" + name + "» добавлен", "ok");
   });
 
-  // Кнопка "+ Разделитель"
   $("schAddDivider").addEventListener("click", function(){
     var divider = {
       id: "d" + Date.now() + Math.random().toString(36).slice(2, 5),
-      name: "═══ РАЗДЕЛИТЕЛЬ ═══",
+      name: "",
       isDivider: true,
       color: "transparent",
       phase: 0,
@@ -2114,7 +2103,6 @@ var firebaseDB = null;
       renderSchedule();
     });
     $("schAdd").addEventListener("click", openAddSchModal);
-    // schAddDivider — уже привязан отдельным addEventListener
 
     $("setWorkPattern").addEventListener("input", updatePatternPreview);
     $("patternPresets").addEventListener("click", function(e){
