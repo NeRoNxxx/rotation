@@ -102,10 +102,11 @@
   .badge.offset{background:rgba(165,180,252,.15);color:#a5b4fc;border-color:rgba(165,180,252,.3)}
   .badge.hidden{display:none}
 
-  /* PIPELINE — увеличенные карточки */
+  /* PIPELINE — крупные карточки */
   .pipeline{display:flex;gap:52px;justify-content:center;align-items:flex-start;padding:22px 26px;max-width:820px;margin:0 auto;width:100%;background:var(--bg-card);border:1px solid var(--border-soft);border-radius:var(--radius-lg);backdrop-filter:blur(20px);flex-wrap:wrap;box-shadow:0 20px 40px -20px rgba(0,0,0,.4)}
   .pipeline-col{display:flex;flex-direction:column;gap:10px}
-  .pipeline-right{padding-top:32px}
+  /* ФИКС: убрали padding-top, чтобы 12 и 13-14 были на уровне с левой колонкой */
+  .pipeline-right{padding-top:0}
 
   .stream-card{display:flex;align-items:center;gap:12px;padding:14px 18px;min-width:300px;min-height:56px;border-radius:11px;background:rgba(15,33,55,0.5);border:1px solid rgba(148,163,184,0.14);position:relative;transition:all .2s var(--ease);cursor:grab;user-select:none;box-shadow:0 2px 6px rgba(0,0,0,.15)}
   .stream-card:hover{border-color:rgba(94,234,212,.4);background:rgba(15,33,55,.75);transform:translateY(-2px);box-shadow:0 8px 18px rgba(0,0,0,.25)}
@@ -195,20 +196,20 @@
   .btn-primary-sm{padding:7px 15px;font-size:12px;font-weight:700;background:linear-gradient(135deg,var(--cyan),var(--violet));border:none;color:#0a1929;border-radius:var(--radius-sm);cursor:pointer;transition:all .2s var(--ease)}
   .btn-primary-sm:hover{transform:translateY(-1px);box-shadow:0 0 16px rgba(94,234,212,.35)}
 
-  .schedule-scroll{overflow:auto;border-radius:8px;max-height:calc(100vh - 290px)}
+  .schedule-scroll{overflow:auto;border-radius:8px;max-height:calc(100vh - 290px);min-width:0}
   .schedule-scroll::-webkit-scrollbar{width:8px;height:8px}
   .schedule-scroll::-webkit-scrollbar-thumb{background:rgba(148,163,184,.2);border-radius:4px}
 
-  /* Таблица: fixed layout для точного контроля */
+  /* Таблица: fixed layout, ширины — по паттерну (work/rest), а не по календарю */
   .schedule-table{
     table-layout: fixed;
     width: 100%;
     border-collapse: separate;
-    border-spacing: 1px;
+    border-spacing: 2px;
     font-size: 12px;
   }
   .schedule-table th, .schedule-table td{
-    padding: 7px 6px;
+    padding: 6px 4px;
     text-align: center;
     font-weight: 600;
     overflow: hidden;
@@ -225,16 +226,16 @@
     position: sticky;
     top: 0;
     z-index: 1;
+    border-radius: 6px 6px 0 0;
   }
   .schedule-table th .wd{display:block; font-size:9.5px; font-weight:700}
   .schedule-table th .dn{
     display:block; font-size:12px; color:var(--text-primary); font-weight:700;
     font-family:'Space Grotesk',sans-serif; margin-top:2px;
   }
-  .schedule-table th.weekend{background: rgba(253,164,175,.12); color: var(--rose)}
+  .schedule-table th.weekend{background: rgba(253,164,175,.1); color: var(--rose)}
   .schedule-table th.weekend .dn{color: var(--rose)}
 
-  /* Sticky name column */
   .schedule-table .sticky-name{
     position: sticky;
     left: 0;
@@ -248,20 +249,40 @@
 
   .schedule-table tbody tr{cursor: grab; transition: background .15s}
   .schedule-table tbody tr:hover{background: rgba(94,234,212,.04)}
-  .schedule-table tbody tr:hover .row-delete{opacity: 1}
+  .schedule-table tbody tr:hover .row-edit, .schedule-table tbody tr:hover .row-delete{opacity: 1}
   .schedule-table tbody tr.dragging{opacity: 0.35}
   .schedule-table tbody tr.drag-over td{
     background: rgba(94,234,212,.15) !important;
     box-shadow: inset 0 2px 0 var(--cyan), inset 0 -2px 0 var(--cyan);
   }
+
+  /* Разделитель между групп по фазе */
+  .schedule-table tbody tr.group-spacer td {
+    padding: 0 !important;
+    height: 6px !important;
+    background: transparent !important;
+    border: none !important;
+    border-spacing: 0;
+  }
+
   .schedule-table td{
     background: rgba(15,33,55,0.35);
     border-bottom: 1px solid var(--border-soft);
     font-size: 12px;
     font-weight: 700;
+    border-radius: 4px;
   }
-  .schedule-table td.work-8{background: rgba(134,239,172,.12); color: #86efac}
-  .schedule-table td.work-11{background: rgba(251,191,36,.12); color: var(--amber)}
+  /* Ячейки-пилюли */
+  .schedule-table td.work-8{
+    background: linear-gradient(135deg, rgba(134,239,172,.18), rgba(134,239,172,.08));
+    color: #86efac;
+    border: 1px solid rgba(134,239,172,.25);
+  }
+  .schedule-table td.work-11{
+    background: linear-gradient(135deg, rgba(251,191,36,.18), rgba(251,191,36,.08));
+    color: var(--amber);
+    border: 1px solid rgba(251,191,36,.25);
+  }
   .schedule-table td.rest{
     background: rgba(148,163,184,.04);
     color: var(--text-muted);
@@ -272,11 +293,32 @@
   .schedule-table td.vacation{background: rgba(147,197,253,.15); color: #93c5fd}
   .schedule-table td.sick{background: rgba(196,181,253,.15); color: #c4b5fd}
 
+  /* Строка сотрудника */
   .name-wrap{display:flex; align-items:center; gap:8px; font-size:13px; color:var(--text-primary); font-weight:600}
   .drag-handle2{color: var(--text-muted); font-size:14px; letter-spacing:-2px; cursor:grab; user-select:none; flex-shrink:0; opacity:0.5; transition:opacity .2s}
   tr:hover .drag-handle2{opacity: 1}
+  .emp-avatar{
+    width: 24px; height: 24px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 11px; font-weight: 700; color: #0a1929;
+    flex-shrink: 0; box-shadow: 0 2px 6px rgba(0,0,0,.3);
+  }
   .name-text{flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 600; font-size: 13px}
-  .row-delete{width: 20px; height: 20px; padding: 0; background: transparent; border: 1px solid transparent; border-radius: 50%; color: var(--text-muted); font-size: 12px; cursor: pointer; display: grid; place-items: center; opacity: 0; transition: all .15s; flex-shrink: 0}
+  .row-edit{
+    width: 22px; height: 22px; padding: 0; background: transparent;
+    border: 1px solid transparent; border-radius: 6px;
+    color: var(--text-muted); font-size: 12px; cursor: pointer;
+    display: grid; place-items: center; opacity: 0;
+    transition: all .15s; flex-shrink: 0;
+  }
+  .row-edit:hover{background: rgba(94,234,212,.12); color: var(--cyan); border-color: rgba(94,234,212,.3)}
+  .row-delete{
+    width: 22px; height: 22px; padding: 0; background: transparent;
+    border: 1px solid transparent; border-radius: 50%;
+    color: var(--text-muted); font-size: 12px; cursor: pointer;
+    display: grid; place-items: center; opacity: 0;
+    transition: all .15s; flex-shrink: 0;
+  }
   .row-delete:hover{background: rgba(253,164,175,.15); color: var(--rose); border-color: rgba(253,164,175,.3)}
 
   /* ============ SETTINGS TAB ============ */
@@ -398,7 +440,6 @@
 
   @media(max-width:640px){
     .pipeline{gap:22px;padding:14px 10px}
-    .pipeline-right{padding-top:24px}
     .stream-card{min-width:230px;padding:9px 12px;min-height:44px}
     .sc-num{font-size:16px;min-width:34px}
     .sc-name{font-size:12.5px}
@@ -423,7 +464,6 @@
 </nav>
 
 <main>
-  <!-- ========== VIEW TAB ========== -->
   <section id="tab-view" class="tab-panel">
     <div class="warn-banner hidden" id="futureWarn">
       ⚠️ Дата начала графика находится в будущем — показываются стартовые позиции.
@@ -488,20 +528,19 @@
     </div>
   </section>
 
-  <!-- ========== SCHEDULE TAB ========== -->
   <section id="tab-schedule" class="tab-panel hidden">
     <div class="schedule-container">
       <div class="schedule-toolbar">
         <div>
           <div class="schedule-title" id="schTitle">График выходов</div>
-          <div class="schedule-hint"><b>Drag</b> — порядок · <b>✕</b> — удалить · <b>+ Добавить</b> — новый сотрудник. Независимо от ротации.</div>
+          <div class="schedule-hint"><b>Drag</b> — порядок · <b>✏</b> — смены · <b>✕</b> — удалить · <b>+ Добавить</b> — новый</div>
         </div>
         <div class="toolbar-btns">
           <button class="btn-toggle" id="schPrev">◀</button>
           <button class="btn-toggle active" id="schWeek">Неделя</button>
           <button class="btn-toggle" id="schMonth">Месяц</button>
           <button class="btn-toggle" id="schNext">▶</button>
-          <button class="btn-primary-sm" id="schAdd">+ Добавить сотрудника</button>
+          <button class="btn-primary-sm" id="schAdd">+ Добавить</button>
         </div>
       </div>
       <div class="schedule-scroll">
@@ -510,20 +549,17 @@
     </div>
   </section>
 
-  <!-- ========== SETTINGS TAB ========== -->
   <section id="tab-settings" class="tab-panel hidden">
     <div class="warn-banner settings-warn hidden" id="settingsWarn"></div>
     <div class="settings-grid">
 
       <div class="settings-card">
         <h2>График и ротация</h2>
-
         <label class="field">
           <span class="field-label">Дата начала графика (EPOCH)</span>
           <input type="date" id="setEpoch">
           <span class="field-hint">В этот день действуют базовые позиции сотрудников.</span>
         </label>
-
         <div class="field">
           <span class="field-label">Паттерн графика (1 = рабочий, 0 = выходной)</span>
           <input type="text" id="setWorkPattern" placeholder="1100" maxlength="30">
@@ -535,7 +571,6 @@
           </div>
           <div class="pattern-preview" id="patternPreview"></div>
         </div>
-
         <label class="field">
           <span class="field-label">Рабочих дней на одну позицию</span>
           <input type="number" id="setDaysPerShift" min="1" max="30">
@@ -584,7 +619,7 @@
 <!-- ADD SCHEDULE EMPLOYEE MODAL -->
 <div class="modal-backdrop" id="addSchModal">
   <div class="modal-box" role="dialog" aria-modal="true">
-    <h3 class="modal-title">Добавить в график выходов</h3>
+    <h3 class="modal-title">Добавить в график</h3>
     <div class="form-group">
       <label class="form-label">ФИО сотрудника</label>
       <input type="text" class="form-input" id="addSchName" placeholder="Иванов Иван Иванович" maxlength="80">
@@ -594,10 +629,23 @@
       <input type="color" class="form-color" id="addSchColor" value="#5eead4">
     </div>
     <div class="form-group">
-      <label class="form-label">Начинает с</label>
-      <select class="form-select" id="addSchPhase">
-        <option value="0">Первая смена (C 11:00)</option>
-        <option value="1">Вторая смена (C 8:00)</option>
+      <label class="form-label">Смена A (первая в блоке)</label>
+      <select class="form-select" id="addShiftA">
+        <option value="C 8:00">C 8:00</option>
+        <option value="C 9:00">C 9:00</option>
+        <option value="C 10:00">C 10:00</option>
+        <option value="C 11:00" selected>C 11:00</option>
+        <option value="C 12:00">C 12:00</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Смена B (вторая в блоке)</label>
+      <select class="form-select" id="addShiftB">
+        <option value="C 8:00" selected>C 8:00</option>
+        <option value="C 9:00">C 9:00</option>
+        <option value="C 10:00">C 10:00</option>
+        <option value="C 11:00">C 11:00</option>
+        <option value="C 12:00">C 12:00</option>
       </select>
     </div>
     <div class="form-error hidden" id="addSchError"></div>
@@ -608,12 +656,48 @@
   </div>
 </div>
 
+<!-- EDIT TIME MODAL -->
+<div class="modal-backdrop" id="editTimeModal">
+  <div class="modal-box" role="dialog" aria-modal="true">
+    <h3 class="modal-title">Изменить смены</h3>
+    <p class="modal-text" id="editTimeName">—</p>
+    <div class="form-group">
+      <label class="form-label">Смена A (первая в блоке)</label>
+      <select class="form-select" id="editShiftA">
+        <option value="C 8:00">C 8:00</option>
+        <option value="C 9:00">C 9:00</option>
+        <option value="C 10:00">C 10:00</option>
+        <option value="C 11:00">C 11:00</option>
+        <option value="C 12:00">C 12:00</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Смена B (вторая в блоке)</label>
+      <select class="form-select" id="editShiftB">
+        <option value="C 8:00">C 8:00</option>
+        <option value="C 9:00">C 9:00</option>
+        <option value="C 10:00">C 10:00</option>
+        <option value="C 11:00">C 11:00</option>
+        <option value="C 12:00">C 12:00</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Начинает с</label>
+      <select class="form-select" id="editPhase">
+        <option value="0">Смены A</option>
+        <option value="1">Смены B</option>
+      </select>
+    </div>
+    <div class="modal-actions">
+      <button type="button" class="btn-cancel" id="editTimeCancel">Отмена</button>
+      <button type="button" class="btn-confirm" id="editTimeSave">Сохранить</button>
+    </div>
+  </div>
+</div>
+
 <div class="toast-container" id="toastContainer"></div>
 
 <script>
-/* ============================================================
-   FIREBASE КОНФИГ
-   ============================================================ */
 var firebaseConfig = {
   apiKey:            "AIzaSyCPmk9dv3d1BoSR7H89tloExUjARw29res",
   authDomain:        "rotation-15b43.firebaseapp.com",
@@ -627,14 +711,14 @@ var firebaseDB = null;
 (function initFirebase(){
   try {
     if (typeof firebase === "undefined"){
-      console.warn("[firebase] SDK не загружен — работаем только с localStorage");
+      console.warn("[firebase] SDK не загружен");
       return;
     }
     firebase.initializeApp(firebaseConfig);
     firebaseDB = firebase.firestore();
-    console.log("[firebase] Инициализирован, project:", firebaseConfig.projectId);
+    console.log("[firebase] OK:", firebaseConfig.projectId);
   } catch(e){
-    console.error("[firebase] Ошибка инициализации:", e);
+    console.error("[firebase] error:", e);
   }
 })();
 
@@ -643,29 +727,20 @@ var firebaseDB = null;
 
   function showFatalError(msg){
     var div = document.createElement("div");
-    div.style.cssText = "position:fixed;top:0;left:0;right:0;background:#7a1a1a;color:#fff;padding:14px 18px;z-index:99999;font-family:monospace;font-size:13px;line-height:1.5;box-shadow:0 4px 20px rgba(0,0,0,.5)";
-    div.innerHTML = '<b>Ошибка приложения:</b> ' + msg +
-      '<br><small style="opacity:.8">Откройте консоль (F12) для деталей.</small>';
+    div.style.cssText = "position:fixed;top:0;left:0;right:0;background:#7a1a1a;color:#fff;padding:14px 18px;z-index:99999;font-family:monospace;font-size:13px;line-height:1.5";
+    div.innerHTML = '<b>Ошибка:</b> ' + msg + '<br><small>Откройте F12</small>';
     document.body.appendChild(div);
   }
   window.addEventListener("error", function(e){
-    console.error("[app] Global error:", e.error || e.message);
+    console.error("[app] Global:", e.error || e.message);
   });
 
-  var STORAGE_KEY = "stream-rotation-v7";
+  var STORAGE_KEY = "stream-rotation-v8";
   var FIRESTORE_COLLECTION = "appData";
   var FIRESTORE_DOC = "current-settings";
 
-  var LOCK_SVG_CLOSED =
-    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
-      '<rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>' +
-      '<path d="M7 11V7a5 5 0 0 1 10 0v4"/>' +
-    '</svg>';
-  var LOCK_SVG_OPEN =
-    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
-      '<rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>' +
-      '<path d="M7 11V7a5 5 0 0 1 9.9-1"/>' +
-    '</svg>';
+  var LOCK_SVG_CLOSED = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>';
+  var LOCK_SVG_OPEN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 9.9-1"/></svg>';
 
   var DEFAULT_SETTINGS = {
     epoch: "2025-01-01",
@@ -687,17 +762,17 @@ var firebaseDB = null;
       { name: "Николай", color: "#e879f9", base: "13-14", locked: false }
     ],
     scheduleEmps: [
-      { id: "s1",  name: "Алексей",   color: "#f87171", phase: 0 },
-      { id: "s2",  name: "Мария",     color: "#fb923c", phase: 1 },
-      { id: "s3",  name: "Дмитрий",   color: "#fbbf24", phase: 0 },
-      { id: "s4",  name: "Ольга",     color: "#a3e635", phase: 1 },
-      { id: "s5",  name: "Сергей",    color: "#34d399", phase: 0 },
-      { id: "s6",  name: "Анна",      color: "#2dd4bf", phase: 1 },
-      { id: "s7",  name: "Павел",     color: "#22d3ee", phase: 0 },
-      { id: "s8",  name: "Елена",     color: "#60a5fa", phase: 1 },
-      { id: "s9",  name: "Игорь",     color: "#818cf8", phase: 0 },
-      { id: "s10", name: "Татьяна",   color: "#a78bfa", phase: 1 },
-      { id: "s11", name: "Николай",   color: "#e879f9", phase: 0 }
+      { id: "s1",  name: "Алексей",   color: "#f87171", phase: 0, shiftA: "C 11:00", shiftB: "C 8:00" },
+      { id: "s2",  name: "Мария",     color: "#fb923c", phase: 1, shiftA: "C 8:00",  shiftB: "C 11:00" },
+      { id: "s3",  name: "Дмитрий",   color: "#fbbf24", phase: 0, shiftA: "C 11:00", shiftB: "C 8:00" },
+      { id: "s4",  name: "Ольга",     color: "#a3e635", phase: 1, shiftA: "C 8:00",  shiftB: "C 11:00" },
+      { id: "s5",  name: "Сергей",    color: "#34d399", phase: 0, shiftA: "C 11:00", shiftB: "C 8:00" },
+      { id: "s6",  name: "Анна",      color: "#2dd4bf", phase: 1, shiftA: "C 8:00",  shiftB: "C 11:00" },
+      { id: "s7",  name: "Павел",     color: "#22d3ee", phase: 0, shiftA: "C 11:00", shiftB: "C 8:00" },
+      { id: "s8",  name: "Елена",     color: "#60a5fa", phase: 1, shiftA: "C 8:00",  shiftB: "C 11:00" },
+      { id: "s9",  name: "Игорь",     color: "#818cf8", phase: 0, shiftA: "C 11:00", shiftB: "C 8:00" },
+      { id: "s10", name: "Татьяна",   color: "#a78bfa", phase: 1, shiftA: "C 8:00",  shiftB: "C 11:00" },
+      { id: "s11", name: "Николай",   color: "#e879f9", phase: 0, shiftA: "C 11:00", shiftB: "C 8:00" }
     ]
   };
 
@@ -707,6 +782,7 @@ var firebaseDB = null;
   var schMonthOffset = 0;
   var dragSource = null;
   var pendingConfirm = null;
+  var editTimeIdx = -1;
 
   settings = loadSettings();
   dayOffset = 0;
@@ -718,11 +794,7 @@ var firebaseDB = null;
   function deepClone(o){ return JSON.parse(JSON.stringify(o)); }
 
   function hexToRgb(hex){
-    return [
-      parseInt(hex.slice(1,3),16),
-      parseInt(hex.slice(3,5),16),
-      parseInt(hex.slice(5,7),16)
-    ].join(",");
+    return [parseInt(hex.slice(1,3),16),parseInt(hex.slice(3,5),16),parseInt(hex.slice(5,7),16)].join(",");
   }
   function startOfDay(d){ var x = new Date(d); x.setHours(0,0,0,0); return x; }
   function isValidDate(d){ return d instanceof Date && !isNaN(d.getTime()); }
@@ -737,8 +809,7 @@ var firebaseDB = null;
     return y + '-' + m + '-' + day;
   }
   function formatRu(date){
-    var m = ["января","февраля","марта","апреля","мая","июня",
-             "июля","августа","сентября","октября","ноября","декабря"];
+    var m = ["января","февраля","марта","апреля","мая","июня","июля","августа","сентября","октября","ноября","декабря"];
     return date.getDate() + " " + m[date.getMonth()] + " " + date.getFullYear();
   }
   function formatShortDate(d){
@@ -746,8 +817,7 @@ var firebaseDB = null;
     return d.getDate() + "." + m[d.getMonth()];
   }
   function formatMonthRu(d){
-    var m = ["Январь","Февраль","Март","Апрель","Май","Июнь",
-             "Июль","Август","Сентябрь","Октябрь","Ноябрь","Декабрь"];
+    var m = ["Январь","Февраль","Март","Апрель","Май","Июнь","Июль","Август","Сентябрь","Октябрь","Ноябрь","Декабрь"];
     return m[d.getMonth()] + " " + d.getFullYear();
   }
   function plural(n, one, few, many){
@@ -837,6 +907,25 @@ var firebaseDB = null;
     return person.locked ? baseIdx : mod(baseIdx + cyclePos, N);
   }
 
+  // ============================================================
+  // ФИКС: хелперы для работы с визуальными позициями
+  // ============================================================
+  function getStreamIdxByLabel(label){
+    var parsed = parseBase(label);
+    if (parsed === null) return -1;
+    for (var i = 0; i < RING.length; i++){
+      if (baseEquals(RING[i], parsed)) return i;
+    }
+    return -1;
+  }
+
+  function findPersonAtPosition(positionIdx, cyclePos, N){
+    for (var i = 0; i < PEOPLE.length; i++){
+      if (personPosition(PEOPLE[i], cyclePos, N) === positionIdx) return i;
+    }
+    return -1;
+  }
+
   function setSyncStatus(status){
     var el = $("syncIndicator"), lbl = $("syncLabel");
     if (!el || !lbl) return;
@@ -872,7 +961,7 @@ var firebaseDB = null;
     return firebaseDB.collection(FIRESTORE_COLLECTION).doc(FIRESTORE_DOC).set(s)
       .then(function(){ setSyncStatus("synced"); })
       .catch(function(e){
-        console.error("[firestore] save error:", e);
+        console.error("[firestore] save:", e);
         setSyncStatus("error");
         showToast("Ошибка облака: " + e.message, "error");
       });
@@ -889,27 +978,18 @@ var firebaseDB = null;
     RING = parseRing(s.ringSpec);
     if (!RING.length) throw new Error("Кольцо ручьёв пусто");
     PEOPLE = s.employees.map(function(e){
-      return {
-        name: e.name,
-        color: e.color,
-        base: parseBase(e.base),
-        locked: e.locked === true || e.locked === "true"
-      };
+      return { name: e.name, color: e.color, base: parseBase(e.base), locked: e.locked === true || e.locked === "true" };
     });
     if (!s.scheduleOverrides) s.scheduleOverrides = {};
     if (!Array.isArray(s.scheduleEmps)) s.scheduleEmps = [];
   }
 
   function subscribeToSettings(){
-    if (!firebaseDB){
-      setSyncStatus("local");
-      return;
-    }
+    if (!firebaseDB){ setSyncStatus("local"); return; }
     setSyncStatus("loading");
     var docRef = firebaseDB.collection(FIRESTORE_COLLECTION).doc(FIRESTORE_DOC);
     docRef.onSnapshot(function(docSnap){
       if (!docSnap.exists){
-        console.log("[firestore] Инициализируем облако");
         persistSettings(settings);
         return;
       }
@@ -918,29 +998,25 @@ var firebaseDB = null;
         setSyncStatus("synced");
         return;
       }
-      console.log("[firestore] Данные с другого устройства");
       try {
         settings = cloud;
         applySettings(settings);
         buildPipeline();
         syncSettingsForm();
-
-        // ФИКС #2: закрываем открытые модалки, т.к. данные изменились извне
         if ($("confirmModal").classList.contains("show")) closeConfirm();
         if ($("addSchModal").classList.contains("show")) closeAddSchModal();
-
+        if ($("editTimeModal").classList.contains("show")) closeEditTime();
         render();
         setSyncStatus("synced");
         showToast("Синхронизировано с облаком", "info");
       } catch(e){
-        console.error("[firestore] apply error:", e);
+        console.error("[firestore] apply:", e);
         setSyncStatus("error");
         showToast("Ошибка синхронизации: " + e.message, "error");
       }
     }, function(error){
-      console.error("[firestore] snapshot error:", error);
+      console.error("[firestore] snapshot:", error);
       setSyncStatus("error");
-      showToast("Ошибка подключения", "error");
     });
   }
 
@@ -969,7 +1045,6 @@ var firebaseDB = null;
     }, 3200);
   }
 
-  /* ============ MODALS ============ */
   function openConfirm(opts){
     pendingConfirm = opts;
     $("confirmTitle").textContent = opts.title;
@@ -1010,11 +1085,7 @@ var firebaseDB = null;
       var name = row.querySelector(".emp-name").value.trim() || "(без имени)";
       var baseVal = row.querySelector(".emp-base").value;
 
-      // ФИКС #3: пустая база — легальное «без позиции», не ошибка
-      if (!baseVal || baseVal === ""){
-        row.classList.remove("broken");
-        continue;
-      }
+      if (!baseVal || baseVal === ""){ row.classList.remove("broken"); continue; }
 
       var base = parseBase(baseVal);
       var isBroken = false;
@@ -1041,7 +1112,7 @@ var firebaseDB = null;
     });
 
     var messages = [];
-    if (broken.length) messages.push("Без позиции в кольце: " + broken.join(", "));
+    if (broken.length) messages.push("Без позиции: " + broken.join(", "));
     if (duplicates.length) messages.push("Дубликаты: " + duplicates.join("; "));
 
     if (messages.length){
@@ -1083,11 +1154,10 @@ var firebaseDB = null;
       '<span class="drag-handle">⠿</span>' +
       '<span class="sc-num">' + streamLabel + '</span>' +
       '<span class="sc-name">—</span>' +
-      '<button class="sc-remove" title="Очистить ручей" style="display:none">✕</button>';
+      '<button class="sc-remove" title="Очистить" style="display:none">✕</button>';
 
     card.addEventListener("dragstart", function(e){
-      var personName = card.dataset.personName;
-      dragSource = { type: "stream", stream: streamLabel, personName: personName };
+      dragSource = { type: "stream", stream: streamLabel };
       card.classList.add("dragging");
       e.dataTransfer.effectAllowed = "move";
       e.dataTransfer.setData("text/plain", streamLabel);
@@ -1140,7 +1210,7 @@ var firebaseDB = null;
       openConfirm({
         title: "Очистить ручей?",
         text: 'Ручей <strong>' + streamLabel + '</strong> будет освобождён от <strong>' + escapeHtml(personName) + '</strong>.<br><br>' +
-              '<span class="muted">Сотрудник останется в Настройках без позиции. Удалить можно только там.</span>',
+              '<span class="muted">Сотрудник останется в Настройках без позиции.</span>',
         okText: "Очистить",
         danger: true,
         onConfirm: function(){ clearStream(personName); }
@@ -1261,34 +1331,74 @@ var firebaseDB = null;
     area.classList.add("show");
   }
 
+  // ФИКС: swapStreams теперь ищет по ВИЗУАЛЬНОЙ позиции, не по base
   function swapStreams(fromStream, toStream){
-    var fromPerson = PEOPLE.find(function(p){ return baseEquals(parseBase(p.base), parseBase(fromStream)); });
-    var toPerson = PEOPLE.find(function(p){ return baseEquals(parseBase(p.base), parseBase(toStream)); });
-    if (!fromPerson) return;
-    var fromIdx = PEOPLE.indexOf(fromPerson);
+    var N = RING.length;
+    var cyclePos = mod(shiftForDate(viewDate()), N);
+    var fromIdx = getStreamIdxByLabel(fromStream);
+    var toIdx = getStreamIdxByLabel(toStream);
+    if (fromIdx < 0 || toIdx < 0 || fromIdx === toIdx) return;
 
-    if (toPerson){
-      var toIdx = PEOPLE.indexOf(toPerson);
-      settings.employees[fromIdx].base = toStream;
-      settings.employees[toIdx].base = fromStream;
-    } else {
-      settings.employees[fromIdx].base = toStream;
+    var fromPersonIdx = findPersonAtPosition(fromIdx, cyclePos, N);
+    if (fromPersonIdx < 0) return;
+    var toPersonIdx = findPersonAtPosition(toIdx, cyclePos, N);
+
+    var fromEmp = settings.employees[fromPersonIdx];
+    var fromLocked = fromEmp.locked === true || fromEmp.locked === "true";
+
+    if (toPersonIdx >= 0 && toPersonIdx !== fromPersonIdx){
+      var toEmpCheck = settings.employees[toPersonIdx];
+      if (toEmpCheck.locked === true || toEmpCheck.locked === "true"){
+        showToast("На ручье " + toStream + " закреплённый", "error");
+        return;
+      }
     }
+
+    if (fromLocked){
+      fromEmp.base = toStream;
+    } else {
+      fromEmp.base = baseToString(RING[mod(toIdx - cyclePos, N)]);
+    }
+
+    if (toPersonIdx >= 0 && toPersonIdx !== fromPersonIdx){
+      var toEmp = settings.employees[toPersonIdx];
+      toEmp.base = baseToString(RING[mod(fromIdx - cyclePos, N)]);
+    }
+
     applySettings(settings);
     persistSettings(settings);
     render();
     showToast("Перемещено", "ok");
   }
 
+  // ФИКС: assignToStream ищет позицию визуально
   function assignToStream(personName, streamLabel){
-    var idx = settings.employees.findIndex(function(e){ return e.name === personName; });
-    if (idx < 0) return;
-    var existing = PEOPLE.find(function(p){ return baseEquals(parseBase(p.base), parseBase(streamLabel)); });
-    if (existing && existing.name !== personName){
-      var existIdx = settings.employees.findIndex(function(e){ return e.name === existing.name; });
-      if (existIdx >= 0) settings.employees[existIdx].base = "";
+    var N = RING.length;
+    var cyclePos = mod(shiftForDate(viewDate()), N);
+    var toIdx = getStreamIdxByLabel(streamLabel);
+    if (toIdx < 0) return;
+
+    var empIdx = settings.employees.findIndex(function(e){ return e.name === personName; });
+    if (empIdx < 0) return;
+
+    var toPersonIdx = findPersonAtPosition(toIdx, cyclePos, N);
+    if (toPersonIdx >= 0 && toPersonIdx !== empIdx){
+      var occ = settings.employees[toPersonIdx];
+      if (occ.locked === true || occ.locked === "true"){
+        showToast("На этой позиции закреплённый", "error");
+        return;
+      }
+      occ.base = "";
     }
-    settings.employees[idx].base = streamLabel;
+
+    var emp = settings.employees[empIdx];
+    var isLocked = emp.locked === true || emp.locked === "true";
+    if (isLocked){
+      emp.base = streamLabel;
+    } else {
+      emp.base = baseToString(RING[mod(toIdx - cyclePos, N)]);
+    }
+
     applySettings(settings);
     persistSettings(settings);
     render();
@@ -1426,36 +1536,42 @@ var firebaseDB = null;
   /* ============ SCHEDULE ============ */
   var WD_SHORT = ["Вс","Пн","Вт","Ср","Чт","Пт","Сб"];
 
+  // calcShift теперь использует shiftA/shiftB с fallback на phase
   function calcShift(date, emp){
     if (!isWorkDay(date)) return "Выходной";
+    var phase = emp.phase || 0;
+    var shiftA = emp.shiftA || (phase === 0 ? "C 11:00" : "C 8:00");
+    var shiftB = emp.shiftB || (phase === 0 ? "C 8:00" : "C 11:00");
     var wd = Math.max(1, workingDaysInclusive(date));
-    var blockIndex = Math.floor((wd - 1) / 2) + (emp.phase || 0);
-    return blockIndex % 2 === 0 ? "C 11:00" : "C 8:00";
+    var blockIndex = Math.floor((wd - 1) / 2);
+    var isOddBlock = blockIndex % 2 === 1;
+    var isPhase1 = phase === 1;
+    var useB = isOddBlock !== isPhase1;
+    return useB ? shiftB : shiftA;
   }
 
   function shiftClass(s){
-    if (s === "C 8:00") return "work-8";
-    if (s === "C 11:00") return "work-11";
-    if (s === "Отпуск") return "vacation";
-    if (s === "Больничный") return "sick";
+    if (s === "C 8:00" || s === "C 9:00" || s === "C 10:00") return "work-8";
+    if (s === "C 11:00" || s === "C 12:00" || s === "C 13:00") return "work-11";
     return "rest";
   }
 
-  // «Выходной» → «Вых» везде (короче)
   function displayVal(s){
     if (s === "Выходной") return "Вых";
-    if (s === "C 8:00") return "8";
-    if (s === "C 11:00") return "11";
-    if (s === "Отпуск") return "Отп";
-    if (s === "Больничный") return "Бол";
+    if (s.indexOf("C ") === 0) return s.replace("C ", "").replace(":00", "");
     return s;
+  }
+
+  function getAvatarLetter(name){
+    var parts = name.trim().split(/\s+/);
+    if (parts.length > 0 && parts[0]) return parts[0].charAt(0).toUpperCase();
+    return "?";
   }
 
   function renderSchedule(){
     var table = $("scheduleTable");
     if (!table) return;
 
-    // ФИКС #4: не перерисовываем скрытую вкладку
     var tab = $("tab-schedule");
     if (tab && tab.classList.contains("hidden")) return;
 
@@ -1478,19 +1594,16 @@ var firebaseDB = null;
 
     $("schTitle").textContent = "График: " + title;
 
-    // Минимальная ширина — чтобы не сжималось
-    table.style.minWidth = schViewMode === "week" ? "950px" : "1450px";
+    // ФИКС: colgroup по isWorkDay — рабочие колонки одинаковой ширины, Вых — уже
+    var workW = schViewMode === "week" ? "100px" : "44px";
+    var restW = schViewMode === "week" ? "38px" : "26px";
+    var nameW = schViewMode === "week" ? "260px" : "240px";
 
-    // ФИКС: colgroup с разными ширинами для дней недели и выходных
-    var colgroupHtml = '<colgroup><col style="width:300px">';
+    var colgroupHtml = '<colgroup><col style="width:' + nameW + '">';
     for (var i = 0; i < daysCount; i++){
       var d = new Date(startDate);
       d.setDate(d.getDate() + i);
-      var wd = d.getDay();
-      var isWeekend = wd === 0 || wd === 6;
-      var w = isWeekend
-        ? (schViewMode === "week" ? "55px" : "32px")
-        : (schViewMode === "week" ? "95px" : "48px");
+      var w = isWorkDay(d) ? workW : restW;
       colgroupHtml += '<col style="width:' + w + '">';
     }
     colgroupHtml += '</colgroup>';
@@ -1500,9 +1613,9 @@ var firebaseDB = null;
     for (var i = 0; i < daysCount; i++){
       var d = new Date(startDate);
       d.setDate(d.getDate() + i);
-      var wd = d.getDay();
-      var cls = (wd === 0 || wd === 6) ? " weekend" : "";
-      html += '<th class="' + cls + '"><span class="wd">' + WD_SHORT[wd] + '</span><span class="dn">' + d.getDate() + '</span></th>';
+      var isWork = isWorkDay(d);
+      var cls = isWork ? "" : " weekend";
+      html += '<th class="' + cls + '"><span class="wd">' + WD_SHORT[d.getDay()] + '</span><span class="dn">' + d.getDate() + '</span></th>';
     }
     html += "</tr></thead><tbody>";
 
@@ -1511,12 +1624,29 @@ var firebaseDB = null;
       for (var i = 0; i < daysCount; i++) html += "<td></td>";
       html += "</tr>";
     } else {
-      settings.scheduleEmps.forEach(function(emp, idx){
-        html += '<tr draggable="true" data-idx="' + idx + '">';
+      // ФИКС: сортируем по phase для группировки (0 сначала, 1 потом)
+      var sorted = settings.scheduleEmps.slice().sort(function(a, b){
+        return (a.phase || 0) - (b.phase || 0);
+      });
+
+      var prevPhase = -1;
+      sorted.forEach(function(emp, sIdx){
+        var origIdx = settings.scheduleEmps.indexOf(emp);
+        var currentPhase = emp.phase || 0;
+        var isNewGroup = prevPhase !== -1 && prevPhase !== currentPhase;
+
+        // Разделитель между группами
+        if (isNewGroup){
+          html += '<tr class="group-spacer"><td colspan="' + (daysCount + 1) + '"></td></tr>';
+        }
+
+        html += '<tr draggable="true" data-idx="' + origIdx + '">';
         html += '<td class="sticky-name"><div class="name-wrap">' +
           '<span class="drag-handle2">⠿</span>' +
+          '<span class="emp-avatar" style="background:' + emp.color + '">' + getAvatarLetter(emp.name) + '</span>' +
           '<span class="name-text" title="' + escapeHtml(emp.name) + '">' + escapeHtml(emp.name) + '</span>' +
-          '<button class="row-delete" data-idx="' + idx + '" title="Удалить из графика">✕</button>' +
+          '<button class="row-edit" data-idx="' + origIdx + '" title="Изменить смены">✏</button>' +
+          '<button class="row-delete" data-idx="' + origIdx + '" title="Удалить">✕</button>' +
         '</div></td>';
         for (var i = 0; i < daysCount; i++){
           var d = new Date(startDate);
@@ -1527,6 +1657,8 @@ var firebaseDB = null;
           html += '<td class="' + shiftClass(shift) + '" title="' + shift + '">' + displayVal(shift) + '</td>';
         }
         html += "</tr>";
+
+        prevPhase = currentPhase;
       });
     }
     html += "</tbody>";
@@ -1578,6 +1710,14 @@ var firebaseDB = null;
       });
     });
 
+    document.querySelectorAll("#scheduleTable .row-edit").forEach(function(btn){
+      btn.addEventListener("click", function(e){
+        e.stopPropagation();
+        var idx = parseInt(btn.dataset.idx, 10);
+        openEditTime(idx);
+      });
+    });
+
     document.querySelectorAll("#scheduleTable .row-delete").forEach(function(btn){
       btn.addEventListener("click", function(e){
         e.stopPropagation();
@@ -1590,7 +1730,7 @@ var firebaseDB = null;
         }
         openConfirm({
           title: "Удалить из графика?",
-          text: 'Удалить <strong>' + escapeHtml(emp.name) + '</strong> из графика выходов?<br><br>' +
+          text: 'Удалить <strong>' + escapeHtml(emp.name) + '</strong> из графика?<br><br>' +
                 '<span class="muted">Ротация и Настройки не затронуты.</span>',
           okText: "Удалить",
           danger: true,
@@ -1598,17 +1738,19 @@ var firebaseDB = null;
             settings.scheduleEmps.splice(idx, 1);
             persistSettings(settings);
             renderSchedule();
-            showToast("Удалён из графика", "ok");
+            showToast("Удалён", "ok");
           }
         });
       });
     });
   }
 
+  /* ============ ADD SCHEDULE EMPLOYEE ============ */
   function openAddSchModal(){
     $("addSchName").value = "";
     $("addSchColor").value = "#5eead4";
-    $("addSchPhase").value = (settings.scheduleEmps.length % 2);
+    $("addShiftA").value = "C 11:00";
+    $("addShiftB").value = "C 8:00";
     $("addSchError").classList.add("hidden");
     $("addSchModal").classList.add("show");
     document.body.style.overflow = "hidden";
@@ -1636,12 +1778,51 @@ var firebaseDB = null;
       id: id,
       name: name,
       color: $("addSchColor").value,
-      phase: parseInt($("addSchPhase").value, 10)
+      phase: 0,
+      shiftA: $("addShiftA").value,
+      shiftB: $("addShiftB").value
     });
     persistSettings(settings);
     renderSchedule();
     closeAddSchModal();
-    showToast("«" + name + "» добавлен в график", "ok");
+    showToast("«" + name + "» добавлен", "ok");
+  });
+
+  /* ============ EDIT TIME ============ */
+  function openEditTime(idx){
+    editTimeIdx = idx;
+    var emp = settings.scheduleEmps[idx];
+    if (!emp) return;
+    var phase = emp.phase || 0;
+    var shiftA = emp.shiftA || (phase === 0 ? "C 11:00" : "C 8:00");
+    var shiftB = emp.shiftB || (phase === 0 ? "C 8:00" : "C 11:00");
+    $("editTimeName").innerHTML = 'Сотрудник: <strong>' + escapeHtml(emp.name) + '</strong>';
+    $("editShiftA").value = shiftA;
+    $("editShiftB").value = shiftB;
+    $("editPhase").value = phase;
+    $("editTimeModal").classList.add("show");
+    document.body.style.overflow = "hidden";
+  }
+  function closeEditTime(){
+    $("editTimeModal").classList.remove("show");
+    document.body.style.overflow = "";
+    editTimeIdx = -1;
+  }
+
+  $("editTimeCancel").addEventListener("click", closeEditTime);
+  $("editTimeModal").addEventListener("click", function(e){
+    if (e.target === this) closeEditTime();
+  });
+  $("editTimeSave").addEventListener("click", function(){
+    var emp = settings.scheduleEmps[editTimeIdx];
+    if (!emp) return;
+    emp.shiftA = $("editShiftA").value;
+    emp.shiftB = $("editShiftB").value;
+    emp.phase = parseInt($("editPhase").value, 10);
+    persistSettings(settings);
+    renderSchedule();
+    closeEditTime();
+    showToast("Смены обновлены", "ok");
   });
 
   /* ============ RENDER ALL ============ */
@@ -1803,7 +1984,7 @@ var firebaseDB = null;
       var e = d.employees[i];
       if (!e.name) return "У каждого сотрудника должно быть имя";
       if (!/^#[0-9a-fA-F]{6}$/.test(e.color)) return "Некорректный цвет: «" + e.name + "»";
-      if (!e.base || e.base === "") continue; // пустая база — ок
+      if (!e.base || e.base === "") continue;
       var base = parseBase(e.base);
       var found = ring.some(function(r){ return baseEquals(r, base); });
       if (!found) return "У «" + e.name + "» база «" + baseToString(base) + "» не в кольце";
@@ -1828,7 +2009,6 @@ var firebaseDB = null;
     if (name === "schedule") renderSchedule();
   }
 
-  /* ============ BIND UI ============ */
   function bindUI(){
     document.querySelectorAll(".tab-btn").forEach(function(b){
       b.addEventListener("click", function(){ switchTab(b.dataset.tab); });
@@ -1965,8 +2145,7 @@ var firebaseDB = null;
         var name = list[idx].name;
         openConfirm({
           title: "Удалить сотрудника?",
-          text: 'Удалить <strong>' + escapeHtml(name) + '</strong> из списка сотрудников?<br><br>' +
-                '<span class="muted">Он исчезнет из ротации и из списка в Настройках. График не затронут.</span>',
+          text: 'Удалить <strong>' + escapeHtml(name) + '</strong> из списка сотрудников?',
           okText: "Удалить",
           danger: true,
           onConfirm: function(){
@@ -2024,7 +2203,8 @@ var firebaseDB = null;
 
     document.addEventListener("keydown", function(e){
       if (e.key === "Escape"){
-        if ($("addSchModal").classList.contains("show")) closeAddSchModal();
+        if ($("editTimeModal").classList.contains("show")) closeEditTime();
+        else if ($("addSchModal").classList.contains("show")) closeAddSchModal();
         else if ($("confirmModal").classList.contains("show")) closeConfirm();
       }
     });
@@ -2042,7 +2222,7 @@ var firebaseDB = null;
     try {
       try { applySettings(settings); }
       catch(e){
-        console.warn("[app] Настройки повреждены — сброс:", e);
+        console.warn("[app] Сброс:", e);
         settings = deepClone(DEFAULT_SETTINGS);
         applySettings(settings);
         persistSettings(settings);
@@ -2053,10 +2233,9 @@ var firebaseDB = null;
       render();
       startMidnightWatcher();
       subscribeToSettings();
-      console.log("[app] Init OK. RING:", RING.length, "PEOPLE:", PEOPLE.length,
-                  "SCHEDULE:", settings.scheduleEmps.length, "Firebase:", firebaseDB ? "on" : "off");
+      console.log("[app] OK. RING:", RING.length, "PEOPLE:", PEOPLE.length, "SCHEDULE:", settings.scheduleEmps.length, "FB:", firebaseDB ? "on" : "off");
     } catch(err){
-      console.error("[app] Init FAILED:", err);
+      console.error("[app] FAILED:", err);
       showFatalError(err.message);
     }
   }
