@@ -303,25 +303,13 @@
     box-shadow: inset 0 2px 0 var(--cyan), inset 0 -2px 0 var(--cyan);
   }
 
-  /* ФИКС: РАЗДЕЛИТЕЛЬ через ::before + display:block + margin (работает везде) */
-  .schedule-table tbody tr.group-spacer {
-    height: 28px;
+  /* ФИКС: РАЗДЕЛИТЕЛЬ через border-top на первой строке группы */
+  .schedule-table tbody tr.group-start td {
+    border-top: 6px solid var(--cyan) !important;
+    box-shadow: 0 -6px 18px rgba(94,234,212,.7), inset 0 3px 4px rgba(255,255,255,.4) !important;
   }
-  .schedule-table tbody tr.group-spacer td {
-    background: transparent !important;
-    border: none !important;
-    padding: 0 !important;
-    height: 28px !important;
-    overflow: visible !important;
-  }
-  .schedule-table tbody tr.group-spacer td::before {
-    content: '';
-    display: block;
-    height: 6px;
-    margin: 11px 4px;
-    background: var(--cyan);
-    border-radius: 3px;
-    box-shadow: 0 0 15px rgba(94,234,212,.8), inset 0 0 5px rgba(255,255,255,.5);
+  .schedule-table tbody tr.group-start td.sticky-name {
+    border-top: 6px solid var(--cyan) !important;
   }
 
   .schedule-table td{
@@ -1655,12 +1643,13 @@ var firebaseDB = null;
       settings.scheduleEmps.forEach(function(emp, idx){
         var currentShiftA = emp.shiftA || "C 11:00";
 
-        // ФИКС: разделитель через ::before (без вложенного div)
+        // ФИКС: добавляем класс group-start к первой строке новой группы
+        var groupClass = "";
         if (prevShiftA !== null && prevShiftA !== currentShiftA){
-          html += '<tr class="group-spacer"><td colspan="' + (daysCount + 1) + '"></td></tr>';
+          groupClass = " group-start";
         }
 
-        html += '<tr draggable="true" data-idx="' + idx + '">';
+        html += '<tr draggable="true" data-idx="' + idx + '" class="' + groupClass.trim() + '">';
         html += '<td class="sticky-name"><div class="name-wrap">' +
           '<span class="drag-handle2">⠿</span>' +
           '<span class="emp-avatar" style="background:' + emp.color + '">' + getAvatarLetter(emp.name) + '</span>' +
@@ -1688,9 +1677,6 @@ var firebaseDB = null;
 
   function attachScheduleHandlers(){
     document.querySelectorAll("#scheduleTable tbody tr").forEach(function(row){
-      // Защита: строка-разделитель не участвует в drag&drop
-      if (row.classList.contains("group-spacer")) return;
-
       var idx = parseInt(row.dataset.idx, 10);
       if (isNaN(idx)) return;
 
@@ -1839,7 +1825,6 @@ var firebaseDB = null;
     emp.shiftA = $("editShiftA").value;
     emp.shiftB = $("editShiftB").value;
     emp.phase = parseInt($("editPhase").value, 10);
-    // ФИКС: убран sortScheduleByShiftA() — ручной порядок не должен сбрасываться
     persistSettings(settings);
     renderSchedule();
     closeEditTime();
