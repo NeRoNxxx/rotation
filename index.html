@@ -303,26 +303,25 @@
     box-shadow: inset 0 2px 0 var(--cyan), inset 0 -2px 0 var(--cyan);
   }
 
-  /* ФИКС: РАЗДЕЛИТЕЛЬ через вложенный div (position: relative на td работает некорректно) */
+  /* ФИКС: РАЗДЕЛИТЕЛЬ через flexbox (гарантированно работает во всех браузерах) */
   .schedule-table tbody tr.group-spacer {
-    height: 24px;
+    height: 28px;
   }
   .schedule-table tbody tr.group-spacer td {
-    padding: 0 !important;
-    height: 24px !important;
+    display: flex !important;
+    align-items: center !important;
+    padding: 0 8px !important;
+    height: 28px !important;
     background: transparent !important;
     border: none !important;
+    overflow: visible !important;
   }
   .schedule-table tbody tr.group-spacer td .group-spacer-line {
-    display: block;
-    position: relative;
-    top: 50%;
-    transform: translateY(-50%);
+    flex: 1;
     height: 6px;
     background: var(--cyan);
     border-radius: 3px;
     box-shadow: 0 0 15px rgba(94,234,212,.8), inset 0 0 5px rgba(255,255,255,.5);
-    width: 100%;
   }
 
   .schedule-table td{
@@ -1555,14 +1554,12 @@ var firebaseDB = null;
 
   var WD_SHORT = ["Вс","Пн","Вт","Ср","Чт","Пт","Сб"];
 
-  // ФИКС: calcShift теперь учитывает длину рабочего блока из паттерна
   function calcShift(date, emp){
     if (!isWorkDay(date)) return "Выходной";
     var phase = emp.phase || 0;
     var shiftA = emp.shiftA || "C 11:00";
     var shiftB = emp.shiftB || "C 8:00";
     var wd = Math.max(1, workingDaysInclusive(date));
-    // Длина рабочего блока = количество единиц в паттерне
     var workBlockLen = WORK_PATTERN.filter(Boolean).length;
     var blockIndex = Math.floor((wd - 1) / workBlockLen);
     var isOddBlock = blockIndex % 2 === 1;
@@ -1571,7 +1568,6 @@ var firebaseDB = null;
     return useB ? shiftB : shiftA;
   }
 
-  // ФИКС: 9:00 теперь имеет отдельный цвет (work-9)
   function shiftClass(s){
     if (s === "Выходной") return "rest";
     if (s === "Отпуск") return "vacation";
@@ -1659,7 +1655,6 @@ var firebaseDB = null;
       settings.scheduleEmps.forEach(function(emp, idx){
         var currentShiftA = emp.shiftA || "C 11:00";
 
-        // ФИКС: разделитель через вложенный div вместо position: relative на td
         if (prevShiftA !== null && prevShiftA !== currentShiftA){
           html += '<tr class="group-spacer"><td colspan="' + (daysCount + 1) + '"><div class="group-spacer-line"></div></td></tr>';
         }
@@ -1692,6 +1687,9 @@ var firebaseDB = null;
 
   function attachScheduleHandlers(){
     document.querySelectorAll("#scheduleTable tbody tr").forEach(function(row){
+      // Защита: строка-разделитель не участвует в drag&drop
+      if (row.classList.contains("group-spacer")) return;
+
       var idx = parseInt(row.dataset.idx, 10);
       if (isNaN(idx)) return;
 
@@ -1725,7 +1723,6 @@ var firebaseDB = null;
           okText: "Переместить",
           onConfirm: function(){
             var moved = settings.scheduleEmps.splice(fromIdx, 1)[0];
-            // ФИКС: корректная обработка индекса после splice
             var adjustedIdx = fromIdx < toIdx ? toIdx - 1 : toIdx;
             settings.scheduleEmps.splice(adjustedIdx, 0, moved);
             persistSettings(settings);
@@ -1841,7 +1838,6 @@ var firebaseDB = null;
     emp.shiftA = $("editShiftA").value;
     emp.shiftB = $("editShiftB").value;
     emp.phase = parseInt($("editPhase").value, 10);
-    // ФИКС: убран sortScheduleByShiftA() — ручной порядок не должен сбрасываться
     persistSettings(settings);
     renderSchedule();
     closeEditTime();
