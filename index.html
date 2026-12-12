@@ -100,7 +100,6 @@
   .badge.offset{background:rgba(165,180,252,.15);color:#a5b4fc;border-color:rgba(165,180,252,.3)}
   .badge.hidden{display:none}
 
-  /* ФИКС: pipeline без горизонтального скролла */
   .pipeline{
     display:flex;
     gap:28px;
@@ -125,7 +124,7 @@
     align-items:center;
     gap:10px;
     padding:12px 16px;
-    width:280px;
+    width:340px; /* ФИКС: шире для ФИО */
     min-height:52px;
     border-radius:11px;
     background:rgba(15,33,55,0.5);
@@ -144,7 +143,22 @@
   .stream-card.conflict{border-color:rgba(253,164,175,.5)}
   .sc-num{font-family:'Space Grotesk',sans-serif;font-size:20px;font-weight:700;color:#475569;min-width:42px;text-align:center;flex-shrink:0;letter-spacing:-.02em}
   .stream-card.occupied .sc-num{color:var(--stream-color);text-shadow:0 0 14px rgba(var(--stream-rgb,148,163,184),.4)}
-  .sc-name{flex:1;font-size:14px;font-weight:600;color:#475569;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:flex;align-items:center;gap:6px;justify-content:flex-end}
+  
+  /* ФИКС: выравнивание текста слева */
+  .sc-name{
+    flex:1;
+    font-size:14px;
+    font-weight:600;
+    color:#475569;
+    white-space:nowrap;
+    overflow:hidden;
+    text-overflow:ellipsis;
+    display:flex;
+    align-items:center;
+    justify-content:flex-start; /* Было flex-end */
+    text-align:left;
+    gap:6px;
+  }
   .stream-card.occupied .sc-name{color:var(--text-primary)}
   .sc-remove{width:24px;height:24px;padding:0;border-radius:50%;background:transparent;border:1px solid transparent;color:var(--text-muted);cursor:pointer;font-size:14px;display:grid;place-items:center;opacity:0;transition:all .2s var(--ease);flex-shrink:0}
   .stream-card:hover .sc-remove{opacity:1}
@@ -155,7 +169,6 @@
   .lock-icon{display:inline-flex;align-items:center;justify-content:center;width:14px;height:14px;color:#fbbf24;filter:drop-shadow(0 0 4px rgba(251,191,36,.6));flex-shrink:0}
   .lock-icon svg{width:100%;height:100%;display:block}
 
-  /* Блок "Без позиции" — под pipeline */
   .unassigned-area{
     display:none;
     flex-wrap:wrap;
@@ -292,15 +305,21 @@
     box-shadow: inset 0 2px 0 var(--cyan), inset 0 -2px 0 var(--cyan);
   }
 
-  /* ФИКС: ОЧЕНЬ ВИДИМЫЙ разделитель между группами смен */
-  .schedule-table tbody tr.group-spacer td{
+  /* ФИКС: Разделитель через ::after, чтобы таблица его не съела */
+  .schedule-table tbody tr.group-spacer td {
     padding: 0 !important;
-    height: 6px !important;
-    line-height: 0 !important;
-    font-size: 0 !important;
-    background: var(--cyan) !important;
+    height: 14px !important;
+    background: transparent !important;
     border: none !important;
-    box-shadow: 0 0 12px rgba(94,234,212,.75), inset 0 0 6px rgba(255,255,255,.4) !important;
+  }
+  .schedule-table tbody tr.group-spacer td::after {
+    content: '';
+    display: block;
+    height: 4px;
+    background: var(--cyan);
+    border-radius: 2px;
+    box-shadow: 0 0 12px rgba(94,234,212,.8);
+    margin: 5px 0;
   }
 
   .schedule-table td{
@@ -311,14 +330,12 @@
     border-radius: 4px;
   }
 
-  /* ФИКС: ЯРКИЙ зелёный для 8 */
   .schedule-table td.work-8{
     background: linear-gradient(135deg, rgba(134,239,172,.28), rgba(134,239,172,.15)) !important;
     color: #86efac !important;
     border: 1px solid rgba(134,239,172,.5) !important;
     text-shadow: 0 0 10px rgba(134,239,172,.4);
   }
-  /* ФИКС: ЯРКИЙ жёлтый для 10/11 */
   .schedule-table td.work-11{
     background: linear-gradient(135deg, rgba(251,191,36,.25), rgba(251,191,36,.12)) !important;
     color: #fbbf24 !important;
@@ -472,11 +489,6 @@
 
   @media(max-width:700px){
     .pipeline{gap:16px;padding:16px 12px}
-    .stream-card{width:240px;padding:10px 12px;min-height:46px}
-    .sc-num{font-size:17px;min-width:36px}
-    .sc-name{font-size:12.5px}
-  }
-  @media(max-width:500px){
     .stream-card{width:100%;max-width:340px}
   }
 </style>
@@ -526,13 +538,11 @@
           </div>
         </div>
 
-        <!-- Pipeline БЕЗ блока unassigned -->
         <div class="pipeline">
           <div class="pipeline-col pipeline-left" id="pipelineLeft"></div>
           <div class="pipeline-col pipeline-right" id="pipelineRight"></div>
         </div>
 
-        <!-- Unassigned ВНЕ pipeline -->
         <div class="unassigned-area" id="unassignedArea">
           <span class="unassigned-label">Без позиции:</span>
         </div>
@@ -761,7 +771,7 @@ var firebaseDB = null;
   }
   window.addEventListener("error", function(e){ console.error("[app] Global:", e.error || e.message); });
 
-  var STORAGE_KEY = "stream-rotation-v11";
+  var STORAGE_KEY = "stream-rotation-v12";
   var FIRESTORE_COLLECTION = "appData";
   var FIRESTORE_DOC = "current-settings";
 
@@ -788,19 +798,16 @@ var firebaseDB = null;
       { name: "Николай", color: "#e879f9", base: "13-14", locked: false }
     ],
     scheduleEmps: [
-      // Группа 11:00 — первая, чтобы был порядок на экране
-      { id: "s1",  name: "Алексей",  color: "#f87171", phase: 0, shiftA: "C 11:00", shiftB: "C 8:00" },
-      { id: "s3",  name: "Дмитрий",  color: "#fbbf24", phase: 0, shiftA: "C 11:00", shiftB: "C 8:00" },
-      { id: "s5",  name: "Сергей",   color: "#34d399", phase: 0, shiftA: "C 11:00", shiftB: "C 8:00" },
-      { id: "s7",  name: "Павел",    color: "#22d3ee", phase: 0, shiftA: "C 11:00", shiftB: "C 8:00" },
-      { id: "s9",  name: "Игорь",    color: "#818cf8", phase: 0, shiftA: "C 11:00", shiftB: "C 8:00" },
-      { id: "s11", name: "Николай",  color: "#e879f9", phase: 0, shiftA: "C 11:00", shiftB: "C 8:00" },
-      // Группа 8:00
-      { id: "s2",  name: "Мария",    color: "#fb923c", phase: 1, shiftA: "C 8:00",  shiftB: "C 11:00" },
-      { id: "s4",  name: "Ольга",    color: "#a3e635", phase: 1, shiftA: "C 8:00",  shiftB: "C 11:00" },
-      { id: "s6",  name: "Анна",     color: "#2dd4bf", phase: 1, shiftA: "C 8:00",  shiftB: "C 11:00" },
-      { id: "s8",  name: "Елена",    color: "#60a5fa", phase: 1, shiftA: "C 8:00",  shiftB: "C 11:00" },
-      { id: "s10", name: "Татьяна",  color: "#a78bfa", phase: 1, shiftA: "C 8:00",  shiftB: "C 11:00" }
+      { id: "s1",  name: "Атакулов Эркин Мирзараймович", color: "#f87171", phase: 0, shiftA: "C 10:00", shiftB: "C 8:00" },
+      { id: "s2",  name: "Байзаев Олеся Геннадьевна", color: "#fb923c", phase: 0, shiftA: "C 10:00", shiftB: "C 8:00" },
+      { id: "s3",  name: "Гилязов Дамир Наилович", color: "#fbbf24", phase: 0, shiftA: "C 10:00", shiftB: "C 8:00" },
+      { id: "s4",  name: "Ульянова Ольга Сергеевна", color: "#a3e635", phase: 0, shiftA: "C 10:00", shiftB: "C 8:00" },
+      { id: "s5",  name: "Мартынов Андрей Сергеевич", color: "#34d399", phase: 0, shiftA: "C 10:00", shiftB: "C 8:00" },
+      { id: "s6",  name: "Бартенев Владимир Алексеевич", color: "#2dd4bf", phase: 1, shiftA: "C 8:00", shiftB: "C 10:00" },
+      { id: "s7",  name: "Корников Константин Александрович", color: "#22d3ee", phase: 1, shiftA: "C 8:00", shiftB: "C 10:00" },
+      { id: "s8",  name: "Ларичев Алексей Алексеевич", color: "#60a5fa", phase: 1, shiftA: "C 8:00", shiftB: "C 10:00" },
+      { id: "s9",  name: "Мишура Алексей Юрьевич", color: "#818cf8", phase: 1, shiftA: "C 8:00", shiftB: "C 10:00" },
+      { id: "s10", name: "Седин Владислав Витальевич", color: "#a78bfa", phase: 1, shiftA: "C 8:00", shiftB: "C 10:00" }
     ]
   };
 
