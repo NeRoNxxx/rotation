@@ -303,7 +303,7 @@
     box-shadow: inset 0 2px 0 var(--cyan), inset 0 -2px 0 var(--cyan);
   }
 
-  /* ФИКС: ГАРАНТИРОВАННЫЙ РАЗДЕЛИТЕЛЬ через position relative + ::before */
+  /* ФИКС: РАЗДЕЛИТЕЛЬ через вложенный div (position: relative на td работает некорректно) */
   .schedule-table tbody tr.group-spacer {
     height: 24px;
   }
@@ -312,20 +312,17 @@
     height: 24px !important;
     background: transparent !important;
     border: none !important;
-    position: relative;
   }
-  .schedule-table tbody tr.group-spacer td::before {
-    content: '';
+  .schedule-table tbody tr.group-spacer td .group-spacer-line {
     display: block;
-    position: absolute;
+    position: relative;
     top: 50%;
-    left: 0;
-    right: 0;
-    height: 6px;
     transform: translateY(-50%);
+    height: 6px;
     background: var(--cyan);
     border-radius: 3px;
     box-shadow: 0 0 15px rgba(94,234,212,.8), inset 0 0 5px rgba(255,255,255,.5);
+    width: 100%;
   }
 
   .schedule-table td{
@@ -341,6 +338,12 @@
     color: #86efac !important;
     border: 1px solid rgba(134,239,172,.5) !important;
     text-shadow: 0 0 10px rgba(134,239,172,.4);
+  }
+  .schedule-table td.work-9{
+    background: linear-gradient(135deg, rgba(45,212,191,.28), rgba(45,212,191,.15)) !important;
+    color: #2dd4bf !important;
+    border: 1px solid rgba(45,212,191,.5) !important;
+    text-shadow: 0 0 10px rgba(45,212,191,.4);
   }
   .schedule-table td.work-11{
     background: linear-gradient(135deg, rgba(251,191,36,.25), rgba(251,191,36,.12)) !important;
@@ -684,6 +687,7 @@
       <label class="form-label">Смена A (основная)</label>
       <select class="form-select" id="addShiftA">
         <option value="C 8:00">C 8:00</option>
+        <option value="C 9:00">C 9:00</option>
         <option value="C 10:00">C 10:00</option>
         <option value="C 11:00" selected>C 11:00</option>
         <option value="C 12:00">C 12:00</option>
@@ -693,6 +697,7 @@
       <label class="form-label">Смена B (альтернативная)</label>
       <select class="form-select" id="addShiftB">
         <option value="C 8:00" selected>C 8:00</option>
+        <option value="C 9:00">C 9:00</option>
         <option value="C 10:00">C 10:00</option>
         <option value="C 11:00">C 11:00</option>
         <option value="C 12:00">C 12:00</option>
@@ -1550,25 +1555,31 @@ var firebaseDB = null;
 
   var WD_SHORT = ["Вс","Пн","Вт","Ср","Чт","Пт","Сб"];
 
+  // ФИКС: calcShift теперь учитывает длину рабочего блока из паттерна
   function calcShift(date, emp){
     if (!isWorkDay(date)) return "Выходной";
     var phase = emp.phase || 0;
     var shiftA = emp.shiftA || "C 11:00";
     var shiftB = emp.shiftB || "C 8:00";
     var wd = Math.max(1, workingDaysInclusive(date));
-    var blockIndex = Math.floor((wd - 1) / 2);
+    // Длина рабочего блока = количество единиц в паттерне
+    var workBlockLen = WORK_PATTERN.filter(Boolean).length;
+    var blockIndex = Math.floor((wd - 1) / workBlockLen);
     var isOddBlock = blockIndex % 2 === 1;
     var isPhase1 = phase === 1;
     var useB = isOddBlock !== isPhase1;
     return useB ? shiftB : shiftA;
   }
 
+  // ФИКС: 9:00 теперь имеет отдельный цвет (work-9)
   function shiftClass(s){
     if (s === "Выходной") return "rest";
     if (s === "Отпуск") return "vacation";
     if (s === "Больничный") return "sick";
     var hour = getShiftHour(s);
-    return hour <= 9 ? "work-8" : "work-11";
+    if (hour <= 8) return "work-8";
+    if (hour === 9) return "work-9";
+    return "work-11";
   }
 
   function displayVal(s){
@@ -1648,8 +1659,9 @@ var firebaseDB = null;
       settings.scheduleEmps.forEach(function(emp, idx){
         var currentShiftA = emp.shiftA || "C 11:00";
 
+        // ФИКС: разделитель через вложенный div вместо position: relative на td
         if (prevShiftA !== null && prevShiftA !== currentShiftA){
-          html += '<tr class="group-spacer"><td colspan="' + (daysCount + 1) + '"></td></tr>';
+          html += '<tr class="group-spacer"><td colspan="' + (daysCount + 1) + '"><div class="group-spacer-line"></div></td></tr>';
         }
 
         html += '<tr draggable="true" data-idx="' + idx + '">';
@@ -1713,7 +1725,9 @@ var firebaseDB = null;
           okText: "Переместить",
           onConfirm: function(){
             var moved = settings.scheduleEmps.splice(fromIdx, 1)[0];
-            settings.scheduleEmps.splice(toIdx, 0, moved);
+            // ФИКС: корректная обработка индекса после splice
+            var adjustedIdx = fromIdx < toIdx ? toIdx - 1 : toIdx;
+            settings.scheduleEmps.splice(adjustedIdx, 0, moved);
             persistSettings(settings);
             renderSchedule();
             showToast("Порядок обновлён", "ok");
@@ -1827,7 +1841,7 @@ var firebaseDB = null;
     emp.shiftA = $("editShiftA").value;
     emp.shiftB = $("editShiftB").value;
     emp.phase = parseInt($("editPhase").value, 10);
-    sortScheduleByShiftA();
+    // ФИКС: убран sortScheduleByShiftA() — ручной порядок не должен сбрасываться
     persistSettings(settings);
     renderSchedule();
     closeEditTime();
