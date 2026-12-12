@@ -120,15 +120,7 @@
   .stream-card.occupied{background:linear-gradient(135deg, rgba(var(--stream-rgb),.14), rgba(var(--stream-rgb),.04));border-color:rgba(var(--stream-rgb),.35);box-shadow:0 0 16px rgba(var(--stream-rgb),.1)}
   .stream-card.conflict{border-color:rgba(251,113,133,.5);box-shadow:0 0 16px rgba(251,113,133,.25)}
   .stream-card.pinned{border-color:rgba(251,191,36,.5);box-shadow:0 0 16px rgba(251,191,36,.2)}
-  .stream-card.pinned::after{
-    content:'';
-    position:absolute;
-    right:0;top:10px;bottom:10px;
-    width:2px;
-    border-radius:2px 0 0 2px;
-    background:rgba(251,191,36,.6);
-    box-shadow:0 0 8px rgba(251,191,36,.5);
-  }
+  .stream-card.pinned::after{content:'';position:absolute;right:0;top:10px;bottom:10px;width:2px;border-radius:2px 0 0 2px;background:rgba(251,191,36,.6);box-shadow:0 0 8px rgba(251,191,36,.5)}
   .sc-num{font-family:'Space Grotesk',sans-serif;font-size:24px;font-weight:700;color:#475569;letter-spacing:-.02em;line-height:1;flex-shrink:0}
   .stream-card.occupied .sc-num{color:var(--stream-color);text-shadow:0 0 12px rgba(var(--stream-rgb),.4)}
   .sc-name{font-size:13px;font-weight:600;color:#475569;text-align:right;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:flex;align-items:center;justify-content:flex-end;gap:5px}
@@ -241,25 +233,10 @@
 
   .emp-actions{display:flex;gap:4px;align-items:center;justify-content:flex-end}
 
-  .emp-lock{
-    width:36px;height:36px;padding:0;
-    display:grid;place-items:center;
-    color:var(--text-muted);
-    background:transparent;
-    border:1px solid transparent;
-    border-radius:var(--radius-sm);
-    cursor:pointer;
-    transition:all .2s var(--ease);
-    flex-shrink:0;
-  }
+  .emp-lock{width:36px;height:36px;padding:0;display:grid;place-items:center;color:var(--text-muted);background:transparent;border:1px solid transparent;border-radius:var(--radius-sm);cursor:pointer;transition:all .2s var(--ease);flex-shrink:0}
   .emp-lock svg{width:15px;height:15px;display:block}
   .emp-lock:hover{background:rgba(251,191,36,.1);color:#fbbf24;border-color:rgba(251,191,36,.3)}
-  .emp-lock.active{
-    color:#fbbf24;
-    background:rgba(251,191,36,.12);
-    border-color:rgba(251,191,36,.4);
-    box-shadow:0 0 10px rgba(251,191,36,.2);
-  }
+  .emp-lock.active{color:#fbbf24;background:rgba(251,191,36,.12);border-color:rgba(251,191,36,.4);box-shadow:0 0 10px rgba(251,191,36,.2)}
 
   .emp-remove{width:36px;height:36px;padding:0;display:grid;place-items:center;color:var(--text-muted);font-size:16px;background:transparent;border:1px solid transparent;border-radius:var(--radius-sm);cursor:pointer;transition:all .2s var(--ease);flex-shrink:0}
   .emp-remove:hover{background:rgba(251,113,133,.1);color:#fda4af;border-color:rgba(251,113,133,.3)}
@@ -450,15 +427,15 @@
 
 <script>
 /* ============================================================
-   НАСТРОЙКИ FIREBASE
+   FIREBASE — ваш конфиг
    ============================================================ */
 var firebaseConfig = {
-  apiKey:            "PASTE_HERE",
-  authDomain:        "PASTE_HERE",
-  projectId:         "PASTE_HERE",
-  storageBucket:     "PASTE_HERE",
-  messagingSenderId: "PASTE_HERE",
-  appId:             "PASTE_HERE"
+  apiKey:            "AIzaSyCPmk9dv3d1BoSR7H89tloExUjARw29res",
+  authDomain:        "rotation-15b43.firebaseapp.com",
+  projectId:         "rotation-15b43",
+  storageBucket:     "rotation-15b43.firebasestorage.app",
+  messagingSenderId: "1026696230298",
+  appId:             "1:1026696230298:web:768ddda620c93a33c77623"
 };
 
 var firebaseDB = null;
@@ -466,10 +443,6 @@ var firebaseDB = null;
   try {
     if (typeof firebase === "undefined"){
       console.warn("[firebase] SDK не загружен — работаем только с localStorage");
-      return;
-    }
-    if (!firebaseConfig.apiKey || firebaseConfig.apiKey === "PASTE_HERE"){
-      console.log("[firebase] Не настроен — работаем только с localStorage");
       return;
     }
     firebase.initializeApp(firebaseConfig);
@@ -498,7 +471,6 @@ var firebaseDB = null;
   var FIRESTORE_COLLECTION = "appData";
   var FIRESTORE_DOC = "current-settings";
 
-  /* SVG иконки замка */
   var LOCK_SVG_CLOSED =
     '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
       '<rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>' +
@@ -642,7 +614,6 @@ var firebaseDB = null;
     return Math.floor((wd - 1) / DAYS_PER_SHIFT);
   }
 
-  /* Текущая позиция сотрудника на дату (учитывая locked) */
   function personPosition(person, cyclePos, N){
     var baseIdx = findBaseIndex(person.base);
     if (baseIdx < 0) return -1;
@@ -709,7 +680,7 @@ var firebaseDB = null;
         name: e.name,
         color: e.color,
         base: parseBase(e.base),
-        locked: !!e.locked
+        locked: e.locked === true || e.locked === "true"
       };
     });
   }
@@ -779,7 +750,6 @@ var firebaseDB = null;
     }, 3200);
   }
 
-  /* ---------- Проверки ---------- */
   function checkBrokenBases(){
     var warn = $("settingsWarn");
     if (!warn) return;
@@ -844,7 +814,6 @@ var firebaseDB = null;
     }
   }
 
-  /* ---------- Pipeline ---------- */
   function buildPipeline(){
     var left = $("pipelineLeft");
     var right = $("pipelineRight");
@@ -925,7 +894,6 @@ var firebaseDB = null;
       if (nameEl) nameEl.textContent = "—";
     }
 
-    // группируем по позициям с учётом locked
     var byPos = {};
     for (var p = 0; p < PEOPLE.length; p++){
       var person = PEOPLE[p];
@@ -1063,7 +1031,6 @@ var firebaseDB = null;
   function applyEmployeeToStream(empIdx, targetIdx, cyclePos){
     var N = RING.length;
 
-    // найти текущего занявшего targetIdx
     var currentOccupant = -1;
     for (var p = 0; p < PEOPLE.length; p++){
       var pos = personPosition(PEOPLE[p], cyclePos, N);
@@ -1076,7 +1043,6 @@ var firebaseDB = null;
     if (empBase < 0) return;
     var empCurrentPos = PEOPLE[empIdx].locked ? empBase : mod(empBase + cyclePos, N);
 
-    // новый base для empIdx
     var empNewBaseIdx;
     if (PEOPLE[empIdx].locked){
       empNewBaseIdx = targetIdx;
@@ -1084,7 +1050,6 @@ var firebaseDB = null;
       empNewBaseIdx = mod(targetIdx - cyclePos, N);
     }
 
-    // обмен
     if (currentOccupant >= 0 && currentOccupant !== empIdx){
       var otherNewBaseIdx;
       if (PEOPLE[currentOccupant].locked){
@@ -1099,6 +1064,7 @@ var firebaseDB = null;
 
     try {
       applySettings(settings);
+      syncSettingsForm();
       render();
       persistSettings(settings);
       showToast("Распределение обновлено", "ok");
@@ -1168,7 +1134,6 @@ var firebaseDB = null;
     renderWeekStrip(view);
   }
 
-  /* ---------- Render employees editor ---------- */
   function renderEmployeesEditor(list){
     var ring;
     try { ring = parseRing($("setRing").value || settings.ringSpec); }
@@ -1417,7 +1382,6 @@ var firebaseDB = null;
       }
     });
 
-    // Кнопка "замок" — закрепить / открепить
     $("employeesEditor").addEventListener("click", function(e){
       var lockBtn = e.target.closest(".emp-lock");
       if (lockBtn){
@@ -1426,7 +1390,6 @@ var firebaseDB = null;
         var sel = row.querySelector(".emp-base");
 
         if (!currentlyLocked){
-          // Закрепляем: фиксируем на текущей (сегодняшней) позиции
           try {
             var ring = parseRing($("setRing").value || settings.ringSpec);
             var curBase = parseBase(sel.value);
@@ -1440,7 +1403,6 @@ var firebaseDB = null;
               var todayBase = Array.isArray(ring[todayIdx]) ? ring[todayIdx].join("-") : String(ring[todayIdx]);
               sel.value = todayBase;
               if (sel.value !== todayBase){
-                // позиции нет в опциях (не должно случаться, но на всякий)
                 var o = document.createElement("option");
                 o.value = todayBase;
                 o.textContent = "⚠ " + todayBase + " (нет в кольце)";
@@ -1458,7 +1420,6 @@ var firebaseDB = null;
           lockBtn.title = "Открепить (вернуть в ротацию)";
           showToast("Сотрудник закреплён на текущей позиции", "info");
         } else {
-          // Открепляем: возвращаем в ротацию, база остаётся той же
           row.dataset.locked = "false";
           row.classList.remove("locked");
           lockBtn.classList.remove("active");
@@ -1470,7 +1431,6 @@ var firebaseDB = null;
         return;
       }
 
-      // Удаление
       var removeBtn = e.target.closest(".emp-remove");
       if (removeBtn){
         var idx = parseInt(removeBtn.closest(".emp-row").dataset.idx, 10);
